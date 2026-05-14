@@ -8,4 +8,6 @@
 export interface StreamToken {
   token: string;
   expiresAt: string;
+  /** The actual video URL to redirect/embed */
+  videoUrl: string;
 }

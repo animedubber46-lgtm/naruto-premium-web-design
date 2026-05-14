@@ -201,7 +201,7 @@ router.get("/:animeId/episodes/:episodeId/stream", requireAuth, async (req: Auth
     const token = generateStreamToken(animeId, episodeId, userId);
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
 
-    res.json({ token, expiresAt });
+    res.json({ token, expiresAt, videoUrl: episode.videoUrl });
   } catch (err) {
     req.log.error({ err }, "getStreamToken error");
     res.status(500).json({ error: "Internal server error" });

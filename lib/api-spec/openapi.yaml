@@ -982,12 +982,15 @@ components:
 
     StreamToken:
       type: object
-      required: [token, expiresAt]
+      required: [token, expiresAt, videoUrl]
       properties:
         token:
           type: string
         expiresAt:
           type: string
+        videoUrl:
+          type: string
+          description: The actual video URL to redirect/embed
 
     FavoriteInput:
       type: object

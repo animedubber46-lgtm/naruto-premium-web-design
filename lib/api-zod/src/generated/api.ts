@@ -471,6 +471,7 @@ export const GetStreamTokenParams = zod.object({
 export const GetStreamTokenResponse = zod.object({
   token: zod.string(),
   expiresAt: zod.string(),
+  videoUrl: zod.string().describe("The actual video URL to redirect\/embed"),
 });
 
 /**
