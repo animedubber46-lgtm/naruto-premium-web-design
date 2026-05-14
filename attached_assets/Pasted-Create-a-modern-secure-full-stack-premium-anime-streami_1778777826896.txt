@@ -1,0 +1,609 @@
+Create a modern, secure, full-stack premium anime streaming web application named **“AI WORLD WEB FOR PREMIUM USERS”** using **Next.js 15 (App Router)**, **Tailwind CSS**, **MongoDB Atlas**, **JWT Authentication**, and deploy-ready for **Vercel**.
+
+The website is for premium users who want to access anime episode links securely.
+
+# \==================================================
+🔥 MAIN REQUIREMENTS
+
+TECH STACK:
+
+- Frontend: Next.js + Tailwind CSS
+
+- Backend: Next.js API Routes
+
+- Database: MongoDB Atlas using secure MONGODB_URI
+
+- Authentication: JWT + HTTP-only cookies
+
+- Hosting: Vercel compatible
+
+- Image optimization enabled
+
+- Fully responsive for mobile + desktop
+
+- Dark anime theme UI
+
+- Add loading animations and smooth transitions
+
+# \==================================================
+🔐 OWNER LOGIN SYSTEM
+
+Create a secure Owner/Admin login panel.
+
+Default owner credentials:
+Username: FirstPremium
+Password: SHIVAMKIT
+
+Owner dashboard features:
+
+- Secure login session
+
+- Dashboard analytics
+
+- Total users
+
+- Premium users count
+
+- Total anime added
+
+- Active sessions
+
+# \==================================================
+👑 PREMIUM USER MANAGEMENT
+
+Owner can:
+
+- Generate RANDOM username/password
+
+- Generate CUSTOM username/password
+
+- Set premium duration:
+
+    - 15 Days
+
+    - 1 Month
+
+    - Custom duration
+
+- Enable/disable users
+
+- Delete users
+
+- Extend premium time
+
+- View user login history
+
+- View active device
+
+User accounts stored in MongoDB.
+
+# \==================================================
+📱 ONE DEVICE LOGIN PROTECTION
+
+IMPORTANT SECURITY FEATURE:
+
+A premium user can login ONLY on ONE DEVICE.
+
+Implement:
+
+- Device fingerprinting
+
+- Save browser/device ID in database
+
+- If user logs in from another device:
+
+    - Reject login
+
+    - Show message:
+        “Account already active on another device.”
+
+- Owner can manually reset device lock.
+
+# \==================================================
+🎥 ANIME MANAGEMENT SYSTEM
+
+Owner dashboard must include Anime Manager.
+
+Owner can:
+
+- Add anime cover image
+
+- Add anime title
+
+- Add description
+
+- Add genres
+
+- Add release year
+
+- Add status (Ongoing/Completed)
+
+- Add episodes dynamically
+
+Episode system:
+
+- “Add Episode” button
+
+- Owner enters:
+
+    - Episode Number
+
+    - Episode Title
+
+    - Protected Video Link
+
+Features:
+
+- Edit episode anytime
+
+- Delete episode
+
+- Sort episodes
+
+- Recently added section
+
+# \==================================================
+🔒 LINK PROTECTION SYSTEM
+
+VERY IMPORTANT:
+
+Users must NOT be able to:
+
+- Copy video links
+
+- Inspect original streaming links easily
+
+- Right click
+
+- Select text
+
+- Drag content
+
+- Open developer shortcuts easily
+
+- Use CTRL+C
+
+- Use CTRL+U
+
+- Use F12
+
+- Use inspect shortcuts
+
+Implement:
+
+- Disable context menu
+
+- Disable text selection
+
+- Disable drag
+
+- Obfuscate video URLs
+
+- Use temporary encrypted tokens
+
+- Proxy streaming through backend
+
+- Prevent direct URL exposure
+
+Also:
+
+- Mouse left click copying tricks should not work.
+
+- Disable copy/paste actions on protected pages.
+
+# \==================================================
+🌍 SOLVE LINK PAGE (FOR NON-INDIAN USERS)
+
+Create a special page:
+“/solve-link”
+
+IMPORTANT RULES:
+
+- ONLY users outside India can access this page.
+
+- Detect country using IP geolocation.
+
+- If country = India:
+
+    - Block access
+
+    - Show:
+        “Solve Link is not available in your region.”
+
+Non-Indian users can:
+
+- View recently added posts by owner
+
+- Click posts
+
+- Redirect to monetized shortener links
+
+Owner can:
+
+- Add title
+
+- Add image
+
+- Add shortener link
+
+- Add description
+
+# \==================================================
+💳 BUY PREMIUM PAGE
+
+Add “Buy Premium” button above login form.
+
+When clicked:
+Open premium plans popup/page.
+
+Premium plans:
+
+- 15 Days Premium = ₹10
+
+- 1 Month Premium = ₹19
+
+Show QR payment image:
+[https://ibb.co/NnL17w3t](https://ibb.co/NnL17w3t)
+
+Features:
+
+- Stylish premium card UI
+
+- QR image preview
+
+- Copy UPI ID button
+
+- Payment instructions
+
+- Telegram contact button
+
+- WhatsApp contact button
+
+# \==================================================
+🖼 WEBSITE BRANDING
+
+Website Name:
+AI WORLD WEB FOR PREMIUM USERS
+
+Website Logo:
+[https://4kwallpapers.com/images/walls/thumbs_2t/22996.jpg](https://4kwallpapers.com/images/walls/thumbs_2t/22996.jpg)
+
+Use logo in:
+
+- Navbar
+
+- Login page
+
+- Favicon
+
+- Splash screen
+
+Theme:
+
+- Futuristic anime style
+
+- Black + purple neon UI
+
+- Glassmorphism cards
+
+- Smooth hover effects
+
+- Animated particles background
+
+# \==================================================
+🔐 SECURITY FEATURES
+
+Implement:
+
+- Rate limiting
+
+- JWT auth
+
+- Secure cookies
+
+- Password hashing using bcrypt
+
+- CSRF protection
+
+- XSS protection
+
+- MongoDB injection protection
+
+- IP logging
+
+- Session timeout
+
+- Admin route protection
+
+- Hidden API endpoints
+
+- Anti-bypass structure
+
+# \==================================================
+📂 DATABASE STRUCTURE
+
+MongoDB collections:
+
+- users
+
+- anime
+
+- episodes
+
+- premiumPlans
+
+- payments
+
+- sessions
+
+- solveLinks
+
+- analytics
+
+# \==================================================
+📺 USER FEATURES
+
+Premium users can:
+
+- Browse anime
+
+- Search anime
+
+- Watch episodes
+
+- Continue watching
+
+- View recently added anime
+
+- Save favorites
+
+Non-premium users:
+
+- Cannot access anime episodes
+
+- Redirected to login or Buy Premium page
+
+# \==================================================
+✨ EXTRA FEATURES
+
+Add:
+
+- Responsive sidebar
+
+- Search bar with suggestions
+
+- Loading skeletons
+
+- Toast notifications
+
+- Pagination
+
+- SEO optimization
+
+- Dynamic metadata
+
+- Anime banners carousel
+
+- User profile section
+
+- Premium expiration countdown
+
+# \==================================================
+🚀 DEPLOYMENT
+
+Make project fully deploy-ready for:
+
+- Vercel
+
+- MongoDB Atlas
+
+Provide:
+
+- .env.example
+
+- Installation guide
+
+- Deployment steps
+
+- Secure environment variable usage
+
+# \==================================================
+📁 REQUIRED FILES
+
+Generate complete production-ready project including:
+
+- Frontend
+
+- Backend
+
+- Database models
+
+- API routes
+
+- Middleware
+
+- Authentication system
+
+- Admin dashboard
+
+- Anime pages
+
+- Protected streaming system
+
+- Payment UI
+
+- Solve Link system
+
+- Tailwind configuration
+
+# \==================================================
+🎯 FINAL GOAL
+
+Create a highly secure premium anime portal where:
+
+- Owner controls premium access
+
+- Users can only login on one device
+
+- Streaming links are protected
+
+- India users cannot access Solve Link page
+
+- Non-Indian users can solve short links
+
+- Premium purchase system works
+
+- Anime episodes are managed dynamically
+
+- Entire project looks professional and modern
+
+- Everything is optimized for performance and security.
+\==================================================
+💳 PREMIUM PAYMENT SECTION UPDATE
+
+The website must be fully deploy-ready on:
+
+- Vercel
+
+- MongoDB Atlas
+
+Add proper:
+
+- vercel.json configuration
+
+- Environment variable setup
+
+- Production optimization
+
+- Edge middleware support
+
+- Secure API handling for Vercel deployment
+
+# \==================================================
+📲 TELEGRAM PREMIUM CONTACT BUTTON
+
+Under the QR payment image, add a glowing Telegram contact button.
+
+Telegram deep link:
+tg://user?id=5863242828
+
+Button text:
+“Contact on Telegram for Premium”
+
+Features:
+
+- Clicking button opens Telegram directly
+
+- Mobile + Desktop compatible
+
+- Animated hover effect
+
+- Telegram icon included
+
+- Neon blue glow effect
+
+Also add fallback:
+If Telegram app is unavailable,
+open:
+[https://t.me/+5863242828](https://t.me/+5863242828)
+
+# \==================================================
+💎 PREMIUM PAGE UI
+
+Premium page should contain:
+
+- Premium plan cards
+
+- QR image preview
+
+- Telegram support button
+
+- Payment instructions
+
+- Animated premium badge
+
+- Countdown offers
+
+- Glassmorphism design
+
+- Anime background effects
+
+Premium plans:
+
+- 15 Days Premium = ₹10
+
+- 1 Month Premium = ₹19
+
+QR Image:
+[https://ibb.co/NnL17w3t](https://ibb.co/NnL17w3t)
+
+# \==================================================
+🚀 VERCEL DEPLOYMENT REQUIREMENTS
+
+Generate project structure fully compatible with:
+
+- Vercel serverless functions
+
+- Next.js App Router
+
+- MongoDB Atlas
+
+- Environment variables
+
+Include:
+
+- package.json
+
+- vercel.json
+
+- middleware.ts
+
+- .env.example
+
+- README.md with deployment steps
+
+README must explain:
+1. Install dependencies
+2. Add MongoDB URI
+3. Configure JWT secret
+4. Deploy to Vercel
+5. Connect custom domain
+
+# \==================================================
+🔐 EXTRA SECURITY
+
+Add:
+
+- Secure headers
+
+- Content Security Policy
+
+- Anti hotlink protection
+
+- Tokenized stream URLs
+
+- Session validation middleware
+
+- Device session locking
+
+- API request verification
+
+# \==================================================
+🎨 FINAL DESIGN STYLE
+
+Theme:
+
+- Dark futuristic anime UI
+
+- Purple neon aesthetic
+
+- Smooth page transitions
+
+- Motion animations
+
+- Responsive mobile layout
+
+- Premium luxury appearance
+
+Website Name:
+AI WORLD WEB FOR PREMIUM USERS
