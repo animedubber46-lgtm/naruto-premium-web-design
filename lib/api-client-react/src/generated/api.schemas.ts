@@ -91,6 +91,11 @@ export interface AdminStats {
 export interface User {
   id: number;
   username: string;
+  /**
+   * Plain text password stored for admin reference
+   * @nullable
+   */
+  plainPassword?: string | null;
   isActive: boolean;
   /** @nullable */
   premiumExpiresAt?: string | null;

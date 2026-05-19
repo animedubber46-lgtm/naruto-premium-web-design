@@ -91,6 +91,10 @@ export const ListUsersResponse = zod.object({
     zod.object({
       id: zod.number(),
       username: zod.string(),
+      plainPassword: zod
+        .string()
+        .nullish()
+        .describe("Plain text password stored for admin reference"),
       isActive: zod.boolean(),
       premiumExpiresAt: zod.string().nullish(),
       deviceId: zod.string().nullish(),
@@ -131,6 +135,10 @@ export const GetUserParams = zod.object({
 export const GetUserResponse = zod.object({
   id: zod.number(),
   username: zod.string(),
+  plainPassword: zod
+    .string()
+    .nullish()
+    .describe("Plain text password stored for admin reference"),
   isActive: zod.boolean(),
   premiumExpiresAt: zod.string().nullish(),
   deviceId: zod.string().nullish(),
@@ -155,6 +163,10 @@ export const UpdateUserBody = zod.object({
 export const UpdateUserResponse = zod.object({
   id: zod.number(),
   username: zod.string(),
+  plainPassword: zod
+    .string()
+    .nullish()
+    .describe("Plain text password stored for admin reference"),
   isActive: zod.boolean(),
   premiumExpiresAt: zod.string().nullish(),
   deviceId: zod.string().nullish(),

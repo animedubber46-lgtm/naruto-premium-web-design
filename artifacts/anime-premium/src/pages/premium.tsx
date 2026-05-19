@@ -136,22 +136,14 @@ export default function PremiumPage() {
           <div className="flex flex-col md:flex-row gap-6 items-center">
             {/* QR Code */}
             <div className="flex-shrink-0">
-              <div className="w-48 h-48 rounded-xl overflow-hidden border-2 border-primary/30 bg-white p-2">
+              <div className="w-52 h-52 rounded-xl overflow-hidden border-2 border-primary/30 bg-white p-2">
                 <img
-                  src="https://ibb.co/NnL17w3t"
-                  alt="Payment QR Code"
+                  src="/payment-qr.jpg"
+                  alt="Airtel Pay QR Code"
                   className="w-full h-full object-contain"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                    (e.target as HTMLImageElement).parentElement!.innerHTML = `
-                      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;">
-                        <div style="font-size:12px;color:#888;text-align:center;">QR Code<br/>${selectedPlan === "15days" ? "₹10" : "₹19"}</div>
-                      </div>
-                    `;
-                  }}
                 />
               </div>
-              <p className="text-xs text-muted-foreground text-center mt-2">Scan to pay</p>
+              <p className="text-xs text-muted-foreground text-center mt-2">Scan to pay via PhonePe / UPI</p>
             </div>
 
             {/* UPI & Instructions */}

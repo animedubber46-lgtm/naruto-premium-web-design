@@ -6,6 +6,7 @@ export const usersTable = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  plainPassword: text("plain_password"),
   role: text("role").notNull().default("user"), // 'owner' | 'user'
   isActive: boolean("is_active").notNull().default(true),
   premiumExpiresAt: timestamp("premium_expires_at"),

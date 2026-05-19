@@ -11,6 +11,21 @@ import { requireAuth, requireOwner, type AuthRequest } from "../middlewares/auth
 
 const router = Router();
 
+function mapUser(u: typeof usersTable.$inferSelect, extra?: { generatedPassword?: string }) {
+  return {
+    id: u.id,
+    username: u.username,
+    plainPassword: u.plainPassword ?? null,
+    isActive: u.isActive,
+    premiumExpiresAt: u.premiumExpiresAt?.toISOString() ?? null,
+    deviceId: u.deviceId ?? null,
+    lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
+    lastLoginIp: u.lastLoginIp ?? null,
+    createdAt: u.createdAt.toISOString(),
+    ...(extra ?? {}),
+  };
+}
+
 // GET /api/admin/users
 router.get("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
@@ -18,8 +33,6 @@ router.get("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
     const limit = parseInt(req.query["limit"] as string) || 20;
     const search = (req.query["search"] as string) || "";
     const offset = (page - 1) * limit;
-
-    let query = db.select().from(usersTable).where(eq(usersTable.role, "user"));
 
     const [totalResult] = await db.select({ count: count() }).from(usersTable).where(eq(usersTable.role, "user"));
 
@@ -43,16 +56,7 @@ router.get("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
     }
 
     res.json({
-      users: users.map((u) => ({
-        id: u.id,
-        username: u.username,
-        isActive: u.isActive,
-        premiumExpiresAt: u.premiumExpiresAt?.toISOString() ?? null,
-        deviceId: u.deviceId ?? null,
-        lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
-        lastLoginIp: u.lastLoginIp ?? null,
-        createdAt: u.createdAt.toISOString(),
-      })),
+      users: users.map((u) => mapUser(u)),
       total: Number(totalResult.count),
       page,
       limit,
@@ -77,19 +81,10 @@ router.post("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
 
     const [user] = await db
       .insert(usersTable)
-      .values({ username, passwordHash, role: "user", premiumExpiresAt, isActive: true })
+      .values({ username, passwordHash, plainPassword: password, role: "user", premiumExpiresAt, isActive: true })
       .returning();
 
-    res.status(201).json({
-      id: user.id,
-      username: user.username,
-      isActive: user.isActive,
-      premiumExpiresAt: user.premiumExpiresAt?.toISOString() ?? null,
-      deviceId: null,
-      lastLoginAt: null,
-      lastLoginIp: null,
-      createdAt: user.createdAt.toISOString(),
-    });
+    res.status(201).json(mapUser(user));
   } catch (err) {
     req.log.error({ err }, "createUser error");
     res.status(500).json({ error: "Internal server error" });
@@ -111,21 +106,10 @@ router.post("/generate", requireAuth, requireOwner, async (req: AuthRequest, res
 
     const [user] = await db
       .insert(usersTable)
-      .values({ username, passwordHash, role: "user", premiumExpiresAt, isActive: true })
+      .values({ username, passwordHash, plainPassword: password, role: "user", premiumExpiresAt, isActive: true })
       .returning();
 
-    res.status(201).json({
-      id: user.id,
-      username: user.username,
-      isActive: user.isActive,
-      premiumExpiresAt: user.premiumExpiresAt?.toISOString() ?? null,
-      deviceId: null,
-      lastLoginAt: null,
-      lastLoginIp: null,
-      createdAt: user.createdAt.toISOString(),
-      // Include generated password in response (one-time only)
-      generatedPassword: password,
-    });
+    res.status(201).json(mapUser(user, { generatedPassword: password }));
   } catch (err) {
     req.log.error({ err }, "generateUser error");
     res.status(500).json({ error: "Internal server error" });
@@ -143,16 +127,7 @@ router.get("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) 
       return;
     }
 
-    res.json({
-      id: user.id,
-      username: user.username,
-      isActive: user.isActive,
-      premiumExpiresAt: user.premiumExpiresAt?.toISOString() ?? null,
-      deviceId: user.deviceId ?? null,
-      lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
-      lastLoginIp: user.lastLoginIp ?? null,
-      createdAt: user.createdAt.toISOString(),
-    });
+    res.json(mapUser(user));
   } catch (err) {
     req.log.error({ err }, "getUser error");
     res.status(500).json({ error: "Internal server error" });
@@ -172,7 +147,10 @@ router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res
     const updates: Partial<typeof usersTable.$inferInsert> = { updatedAt: new Date() };
 
     if (isActive !== null && isActive !== undefined) updates.isActive = isActive;
-    if (password) updates.passwordHash = await hashPassword(password);
+    if (password) {
+      updates.passwordHash = await hashPassword(password);
+      updates.plainPassword = password;
+    }
     if (premiumDays) {
       const [existing] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
       const base = existing?.premiumExpiresAt && new Date(existing.premiumExpiresAt) > new Date()
@@ -192,16 +170,7 @@ router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res
       return;
     }
 
-    res.json({
-      id: updated.id,
-      username: updated.username,
-      isActive: updated.isActive,
-      premiumExpiresAt: updated.premiumExpiresAt?.toISOString() ?? null,
-      deviceId: updated.deviceId ?? null,
-      lastLoginAt: updated.lastLoginAt?.toISOString() ?? null,
-      lastLoginIp: updated.lastLoginIp ?? null,
-      createdAt: updated.createdAt.toISOString(),
-    });
+    res.json(mapUser(updated));
   } catch (err) {
     req.log.error({ err }, "updateUser error");
     res.status(500).json({ error: "Internal server error" });

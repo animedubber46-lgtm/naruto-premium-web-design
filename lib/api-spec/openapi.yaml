@@ -750,6 +750,9 @@ components:
           type: integer
         username:
           type: string
+        plainPassword:
+          type: ["string", "null"]
+          description: Plain text password stored for admin reference
         isActive:
           type: boolean
         premiumExpiresAt:

@@ -13,7 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Users, Plus, Search, Shuffle, Trash2, Power, RefreshCw, Clock, ChevronLeft, ChevronRight, Eye
+  Users, Plus, Search, Shuffle, Trash2, Power, RefreshCw, Clock,
+  ChevronLeft, ChevronRight, Eye, EyeOff, Copy, Check, Info
 } from "lucide-react";
 import type { User } from "@workspace/api-client-react";
 
@@ -24,6 +25,43 @@ const PREMIUM_OPTIONS = [
   { label: "Custom", value: "custom" },
 ];
 
+function PasswordCell({ password }: { password: string | null | undefined }) {
+  const [show, setShow] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+
+  if (!password) return <span className="text-xs text-muted-foreground italic">—</span>;
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(password);
+    setCopied(true);
+    toast({ title: "Password copied!" });
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      <code className="text-xs font-mono bg-secondary/60 px-1.5 py-0.5 rounded border border-border/50 text-foreground/90 max-w-[100px] truncate">
+        {show ? password : "••••••••"}
+      </code>
+      <button
+        onClick={() => setShow((s) => !s)}
+        className="p-0.5 text-muted-foreground hover:text-primary transition-colors"
+        title={show ? "Hide" : "Reveal"}
+      >
+        {show ? <EyeOff size={11} /> : <Eye size={11} />}
+      </button>
+      <button
+        onClick={handleCopy}
+        className="p-0.5 text-muted-foreground hover:text-green-400 transition-colors"
+        title="Copy"
+      >
+        {copied ? <Check size={11} className="text-green-400" /> : <Copy size={11} />}
+      </button>
+    </div>
+  );
+}
+
 export default function AdminUsersPage() {
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -31,6 +69,7 @@ export default function AdminUsersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
+  const [detailUser, setDetailUser] = useState<User | null>(null);
   const [sessionsOpen, setSessionsOpen] = useState<number | null>(null);
   const [form, setForm] = useState({ username: "", password: "", premiumDays: "30" });
   const [customDays, setCustomDays] = useState("");
@@ -105,7 +144,7 @@ export default function AdminUsersPage() {
 
   return (
     <div className="min-h-screen bg-background pt-20 pb-12">
-      <div className="max-w-6xl mx-auto px-4">
+      <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-black flex items-center gap-2">
@@ -146,8 +185,9 @@ export default function AdminUsersPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border/50">
-                  <th className="text-left p-3 text-xs text-muted-foreground font-semibold uppercase tracking-wide">User</th>
+                <tr className="border-b border-border/50 bg-secondary/20">
+                  <th className="text-left p-3 text-xs text-muted-foreground font-semibold uppercase tracking-wide">Username</th>
+                  <th className="text-left p-3 text-xs text-muted-foreground font-semibold uppercase tracking-wide">Password</th>
                   <th className="text-left p-3 text-xs text-muted-foreground font-semibold uppercase tracking-wide">Status</th>
                   <th className="text-left p-3 text-xs text-muted-foreground font-semibold uppercase tracking-wide hidden md:table-cell">Premium Expires</th>
                   <th className="text-left p-3 text-xs text-muted-foreground font-semibold uppercase tracking-wide hidden lg:table-cell">Last Login</th>
@@ -158,7 +198,8 @@ export default function AdminUsersPage() {
                 {isLoading
                   ? Array.from({ length: 5 }).map((_, i) => (
                       <tr key={i} className="border-b border-border/30">
-                        <td className="p-3"><Skeleton className="h-4 w-32" /></td>
+                        <td className="p-3"><Skeleton className="h-4 w-28" /></td>
+                        <td className="p-3"><Skeleton className="h-4 w-24" /></td>
                         <td className="p-3"><Skeleton className="h-4 w-20" /></td>
                         <td className="p-3 hidden md:table-cell"><Skeleton className="h-4 w-24" /></td>
                         <td className="p-3 hidden lg:table-cell"><Skeleton className="h-4 w-24" /></td>
@@ -168,10 +209,15 @@ export default function AdminUsersPage() {
                   : users.map((u) => (
                       <tr key={u.id} className="border-b border-border/30 hover:bg-secondary/20 transition-colors" data-testid={`row-user-${u.id}`}>
                         <td className="p-3">
-                          <div>
-                            <p className="font-semibold text-foreground">{u.username}</p>
-                            {u.deviceId && <p className="text-xs text-muted-foreground">Device locked</p>}
+                          <div className="flex items-center gap-2">
+                            <div>
+                              <p className="font-bold text-foreground font-mono">{u.username}</p>
+                              {u.deviceId && <p className="text-xs text-amber-400/80">🔒 Device locked</p>}
+                            </div>
                           </div>
+                        </td>
+                        <td className="p-3">
+                          <PasswordCell password={u.plainPassword} />
                         </td>
                         <td className="p-3">
                           <Badge variant="outline" className={u.isActive ? "border-green-500/50 text-green-400 bg-green-500/10" : "border-red-500/50 text-red-400 bg-red-500/10"}>
@@ -194,6 +240,15 @@ export default function AdminUsersPage() {
                         </td>
                         <td className="p-3">
                           <div className="flex items-center justify-end gap-1">
+                            <Button
+                              size="sm" variant="ghost"
+                              onClick={() => setDetailUser(u)}
+                              className="h-7 w-7 p-0 text-muted-foreground hover:text-primary"
+                              data-testid={`button-detail-${u.id}`}
+                              title="Full details"
+                            >
+                              <Info size={13} />
+                            </Button>
                             <Button
                               size="sm" variant="ghost"
                               onClick={() => setSessionsOpen(u.id)}
@@ -286,7 +341,6 @@ export default function AdminUsersPage() {
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Password</Label>
                 <Input
                   data-testid="input-create-password"
-                  type="password"
                   value={form.password}
                   onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                   placeholder="Enter password"
@@ -328,6 +382,105 @@ export default function AdminUsersPage() {
                 </Button>
               </div>
             </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* User Detail Dialog */}
+        <Dialog open={!!detailUser} onOpenChange={() => setDetailUser(null)}>
+          <DialogContent className="glass-panel border-primary/20 max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Info size={16} className="text-primary" /> User Details
+              </DialogTitle>
+            </DialogHeader>
+            {detailUser && (
+              <div className="space-y-3 pt-1">
+                {/* Username */}
+                <div className="p-3 rounded-lg bg-secondary/30 border border-border/40">
+                  <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide font-semibold">Username</p>
+                  <div className="flex items-center justify-between">
+                    <code className="text-base font-bold font-mono text-primary">{detailUser.username}</code>
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(detailUser.username); toast({ title: "Username copied!" }); }}
+                      className="text-muted-foreground hover:text-primary transition-colors"
+                    >
+                      <Copy size={13} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Password */}
+                <div className="p-3 rounded-lg bg-secondary/30 border border-border/40">
+                  <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide font-semibold">Password</p>
+                  {detailUser.plainPassword ? (
+                    <div className="flex items-center justify-between">
+                      <code className="text-base font-bold font-mono text-green-400">{detailUser.plainPassword}</code>
+                      <button
+                        onClick={() => { navigator.clipboard.writeText(detailUser.plainPassword!); toast({ title: "Password copied!" }); }}
+                        className="text-muted-foreground hover:text-green-400 transition-colors"
+                      >
+                        <Copy size={13} />
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground italic">Not stored (old account)</p>
+                  )}
+                </div>
+
+                {/* Other details */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2.5 rounded-lg bg-secondary/20 border border-border/30">
+                    <p className="text-muted-foreground mb-0.5">Status</p>
+                    <Badge variant="outline" className={detailUser.isActive ? "border-green-500/50 text-green-400 bg-green-500/10 text-xs" : "border-red-500/50 text-red-400 bg-red-500/10 text-xs"}>
+                      {detailUser.isActive ? "Active" : "Disabled"}
+                    </Badge>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-secondary/20 border border-border/30">
+                    <p className="text-muted-foreground mb-0.5">Device</p>
+                    <p className={detailUser.deviceId ? "text-amber-400 font-semibold" : "text-muted-foreground"}>
+                      {detailUser.deviceId ? "Locked" : "Unlocked"}
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-secondary/20 border border-border/30">
+                    <p className="text-muted-foreground mb-0.5">Premium Until</p>
+                    <p className={isPremiumExpired(detailUser) ? "text-red-400" : "text-green-400"}>
+                      {detailUser.premiumExpiresAt ? new Date(detailUser.premiumExpiresAt).toLocaleDateString() : "None"}
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-secondary/20 border border-border/30">
+                    <p className="text-muted-foreground mb-0.5">Last Login IP</p>
+                    <p className="text-foreground/80 font-mono text-xs">{detailUser.lastLoginIp || "—"}</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-secondary/20 border border-border/30 col-span-2">
+                    <p className="text-muted-foreground mb-0.5">Last Login</p>
+                    <p className="text-foreground/80">{detailUser.lastLoginAt ? new Date(detailUser.lastLoginAt).toLocaleString() : "—"}</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-secondary/20 border border-border/30 col-span-2">
+                    <p className="text-muted-foreground mb-0.5">Created</p>
+                    <p className="text-foreground/80">{new Date(detailUser.createdAt).toLocaleString()}</p>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  {detailUser.deviceId && (
+                    <Button
+                      size="sm" variant="outline"
+                      className="flex-1 border-blue-500/40 text-blue-400 hover:bg-blue-500/10 gap-1"
+                      onClick={() => { resetDevice.mutate({ userId: detailUser.id }); setDetailUser(null); }}
+                    >
+                      <RefreshCw size={12} /> Reset Device
+                    </Button>
+                  )}
+                  <Button
+                    size="sm" variant="outline"
+                    className="flex-1 border-border/60 gap-1"
+                    onClick={() => { setSessionsOpen(detailUser.id); setDetailUser(null); }}
+                  >
+                    <Clock size={12} /> Sessions
+                  </Button>
+                </div>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
 
