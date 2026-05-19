@@ -1,32 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Copy, MessageCircle, Check, Zap, Shield, Tv, Star } from "lucide-react";
+import { Crown, MessageCircle, Check, Zap, Shield, Tv, Star } from "lucide-react";
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import ParticleBackground from "@/components/ParticleBackground";
 
-const UPI_ID = "9999999999@upi";
-
 export default function PremiumPage() {
-  const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<"15days" | "1month">("1month");
 
-  const handleCopyUPI = () => {
-    navigator.clipboard.writeText(UPI_ID).then(() => {
-      setCopied(true);
-      toast({ title: "UPI ID copied!", description: UPI_ID });
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
-
   const handleTelegram = () => {
-    const tgLink = "tg://user?id=5863242828";
-    window.location.href = tgLink;
-    setTimeout(() => {
-      window.open("https://t.me/+5863242828", "_blank");
-    }, 500);
+    window.open("https://t.me/Premium_le", "_blank");
   };
 
   const features = [
@@ -130,7 +113,7 @@ export default function PremiumPage() {
         <div className="glass-panel rounded-2xl p-8 border border-primary/20 neon-border">
           <h2 className="text-lg font-bold text-center mb-2">Complete Payment</h2>
           <p className="text-muted-foreground text-sm text-center mb-6">
-            Scan QR code or pay via UPI ID below
+            Scan the QR code below and contact us on Telegram
           </p>
 
           <div className="flex flex-col md:flex-row gap-6 items-center">
@@ -146,30 +129,11 @@ export default function PremiumPage() {
               <p className="text-xs text-muted-foreground text-center mt-2">Scan to pay via PhonePe / UPI</p>
             </div>
 
-            {/* UPI & Instructions */}
+            {/* Instructions & Telegram */}
             <div className="flex-1 space-y-4 w-full">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1.5">UPI ID</p>
-                <div className="flex gap-2">
-                  <code className="flex-1 px-3 py-2 bg-secondary/50 rounded-lg text-sm font-mono border border-border/70 truncate">
-                    {UPI_ID}
-                  </code>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCopyUPI}
-                    className={`flex-shrink-0 gap-1 ${copied ? "border-green-500/50 text-green-400" : "border-primary/50 text-primary"}`}
-                    data-testid="button-copy-upi"
-                  >
-                    {copied ? <Check size={13} /> : <Copy size={13} />}
-                    {copied ? "Copied!" : "Copy"}
-                  </Button>
-                </div>
-              </div>
-
               <div className="text-sm text-muted-foreground space-y-1.5">
                 <p className="font-semibold text-foreground text-xs uppercase tracking-wide mb-2">How to get access:</p>
-                <p>1. Pay <strong className="text-primary">{selectedPlan === "15days" ? "₹10" : "₹19"}</strong> via UPI or QR</p>
+                <p>1. Scan QR and pay <strong className="text-primary">{selectedPlan === "15days" ? "₹10" : "₹19"}</strong></p>
                 <p>2. Screenshot your payment receipt</p>
                 <p>3. Contact us on Telegram with screenshot</p>
                 <p>4. Receive your login credentials within minutes</p>
