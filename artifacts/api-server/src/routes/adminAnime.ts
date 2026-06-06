@@ -45,7 +45,7 @@ router.post("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
 // PATCH /api/admin/anime/:animeId
 router.patch("/:animeId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const animeId = parseInt(req.params["animeId"]!);
+    const animeId = parseInt(req.params["animeId"] as string);
     const updates: Partial<typeof animeTable.$inferInsert> = { updatedAt: new Date() };
 
     const { title, description, coverImage, genres, releaseYear, status, isFeatured } = req.body;
@@ -95,7 +95,7 @@ router.patch("/:animeId", requireAuth, requireOwner, async (req: AuthRequest, re
 // DELETE /api/admin/anime/:animeId
 router.delete("/:animeId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const animeId = parseInt(req.params["animeId"]!);
+    const animeId = parseInt(req.params["animeId"] as string);
     await db.delete(episodesTable).where(eq(episodesTable.animeId, animeId));
     await db.delete(animeTable).where(eq(animeTable.id, animeId));
     res.json({ success: true, message: "Anime deleted" });
@@ -108,7 +108,7 @@ router.delete("/:animeId", requireAuth, requireOwner, async (req: AuthRequest, r
 // POST /api/admin/anime/:animeId/episodes
 router.post("/:animeId/episodes", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const animeId = parseInt(req.params["animeId"]!);
+    const animeId = parseInt(req.params["animeId"] as string);
     const { episodeNumber, title, videoUrl } = req.body;
 
     const [episode] = await db
@@ -132,7 +132,7 @@ router.post("/:animeId/episodes", requireAuth, requireOwner, async (req: AuthReq
 // PATCH /api/admin/anime/:animeId/episodes/:episodeId
 router.patch("/:animeId/episodes/:episodeId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const episodeId = parseInt(req.params["episodeId"]!);
+    const episodeId = parseInt(req.params["episodeId"] as string);
     const updates: Partial<typeof episodesTable.$inferInsert> = { updatedAt: new Date() };
 
     const { episodeNumber, title, videoUrl } = req.body;
@@ -167,7 +167,7 @@ router.patch("/:animeId/episodes/:episodeId", requireAuth, requireOwner, async (
 // DELETE /api/admin/anime/:animeId/episodes/:episodeId
 router.delete("/:animeId/episodes/:episodeId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const episodeId = parseInt(req.params["episodeId"]!);
+    const episodeId = parseInt(req.params["episodeId"] as string);
     await db.delete(episodesTable).where(eq(episodesTable.id, episodeId));
     res.json({ success: true, message: "Episode deleted" });
   } catch (err) {

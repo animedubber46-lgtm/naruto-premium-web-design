@@ -304,6 +304,7 @@ export const UpdateEpisodeResponse = zod.object({
   animeId: zod.number(),
   episodeNumber: zod.number(),
   title: zod.string(),
+  videoUrl: zod.string().nullish(),
   createdAt: zod.string(),
 });
 
@@ -467,6 +468,7 @@ export const GetAnimeResponse = zod.object({
       animeId: zod.number(),
       episodeNumber: zod.number(),
       title: zod.string(),
+      videoUrl: zod.string().nullish(),
       createdAt: zod.string(),
     }),
   ),
@@ -564,3 +566,25 @@ export const GetSolveLinksResponseItem = zod.object({
   createdAt: zod.string(),
 });
 export const GetSolveLinksResponse = zod.array(GetSolveLinksResponseItem);
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string().min(1),
+  size: zod.number().min(1),
+  contentType: zod.string().min(1),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string().url(),
+  objectPath: zod.string(),
+});
+
+/**
+ * @summary Serve an uploaded object
+ */
+export const GetStorageObjectParams = zod.object({
+  objectPath: zod.coerce.string(),
+});

@@ -52,7 +52,7 @@ router.post("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
 // PATCH /api/admin/solve-links/:linkId
 router.patch("/:linkId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const linkId = parseInt(req.params["linkId"]!);
+    const linkId = parseInt(req.params["linkId"] as string);
     const updates: Partial<typeof solveLinksTable.$inferInsert> = { updatedAt: new Date() };
     const { title, description, imageUrl, shortenerUrl } = req.body;
     if (title !== null && title !== undefined) updates.title = title;
@@ -88,7 +88,7 @@ router.patch("/:linkId", requireAuth, requireOwner, async (req: AuthRequest, res
 // DELETE /api/admin/solve-links/:linkId
 router.delete("/:linkId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const linkId = parseInt(req.params["linkId"]!);
+    const linkId = parseInt(req.params["linkId"] as string);
     await db.delete(solveLinksTable).where(eq(solveLinksTable.id, linkId));
     res.json({ success: true, message: "Solve link deleted" });
   } catch (err) {

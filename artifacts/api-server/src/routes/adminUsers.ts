@@ -119,7 +119,7 @@ router.post("/generate", requireAuth, requireOwner, async (req: AuthRequest, res
 // GET /api/admin/users/:userId
 router.get("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"]!);
+    const userId = parseInt(req.params["userId"] as string);
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
 
     if (!user) {
@@ -137,7 +137,7 @@ router.get("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) 
 // PATCH /api/admin/users/:userId
 router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"]!);
+    const userId = parseInt(req.params["userId"] as string);
     const { isActive, premiumDays, password } = req.body as {
       isActive?: boolean | null;
       premiumDays?: number | null;
@@ -180,7 +180,7 @@ router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res
 // DELETE /api/admin/users/:userId
 router.delete("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"]!);
+    const userId = parseInt(req.params["userId"] as string);
     await db.delete(usersTable).where(eq(usersTable.id, userId));
     res.json({ success: true, message: "User deleted" });
   } catch (err) {
@@ -192,7 +192,7 @@ router.delete("/:userId", requireAuth, requireOwner, async (req: AuthRequest, re
 // POST /api/admin/users/:userId/reset-device
 router.post("/:userId/reset-device", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"]!);
+    const userId = parseInt(req.params["userId"] as string);
     await db
       .update(usersTable)
       .set({ deviceId: null, updatedAt: new Date() })
@@ -207,7 +207,7 @@ router.post("/:userId/reset-device", requireAuth, requireOwner, async (req: Auth
 // GET /api/admin/users/:userId/sessions
 router.get("/:userId/sessions", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"]!);
+    const userId = parseInt(req.params["userId"] as string);
     const sessions = await db
       .select()
       .from(sessionsTable)

@@ -3,22 +3,15 @@ import {
   useGetStreamToken, useGetAnime, useSaveWatchProgress,
   getGetStreamTokenQueryKey, getGetAnimeQueryKey,
 } from "@workspace/api-client-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, Lock, Play, ChevronRight, AlertCircle } from "lucide-react";
 
 // ── URL detection helpers ─────────────────────────────────────────────────────
 
 function getYouTubeId(url: string): string | null {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/,
-    /youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/,
-  ];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m) return m[1]!;
-  }
-  return null;
+  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1]! : null;
 }
 
 function getDriveFileId(url: string): string | null {
@@ -27,35 +20,45 @@ function getDriveFileId(url: string): string | null {
 }
 
 function isDirectVideo(url: string): boolean {
-  return /\.(mp4|webm|ogg|ogv|mkv|m3u8)(\?.*)?$/i.test(url);
+  return /\.(mp4|webm|ogg|ogv|m3u8)(\?.*)?$/i.test(url);
 }
 
-type EmbedType =
+function isObjectStoragePath(url: string): boolean {
+  return url.startsWith("/objects/");
+}
+
+type VideoSrc =
+  | { kind: "native"; src: string }        // Object storage upload or direct .mp4
   | { kind: "youtube"; embedUrl: string }
   | { kind: "drive"; embedUrl: string }
-  | { kind: "direct"; src: string }
-  | { kind: "iframe"; src: string }
-  | { kind: "none" };
+  | { kind: "iframe"; src: string };
 
-function resolveEmbed(url: string | null | undefined): EmbedType {
-  if (!url) return { kind: "none" };
+function resolveVideoSrc(url: string | null | undefined): VideoSrc | null {
+  if (!url) return null;
+
+  // Uploaded video (object storage path like /objects/uploads/...)
+  if (isObjectStoragePath(url)) {
+    return { kind: "native", src: `/api/storage${url}` };
+  }
+
   const ytId = getYouTubeId(url);
   if (ytId) return { kind: "youtube", embedUrl: `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0` };
+
   const driveId = getDriveFileId(url);
   if (driveId) return { kind: "drive", embedUrl: `https://drive.google.com/file/d/${driveId}/preview` };
-  if (isDirectVideo(url)) return { kind: "direct", src: url };
+
+  if (isDirectVideo(url)) return { kind: "native", src: url };
+
   return { kind: "iframe", src: url };
 }
 
 // ── Video Player ──────────────────────────────────────────────────────────────
 
 function VideoPlayer({ url }: { url: string }) {
-  const embed = resolveEmbed(url);
-  const [err, setErr] = useState(false);
+  const src = resolveVideoSrc(url);
+  if (!src) return null;
 
-  if (embed.kind === "none") return null;
-
-  if (embed.kind === "direct") {
+  if (src.kind === "native") {
     return (
       <video
         className="w-full h-full bg-black"
@@ -63,37 +66,27 @@ function VideoPlayer({ url }: { url: string }) {
         autoPlay
         controlsList="nodownload"
         onContextMenu={(e) => e.preventDefault()}
+        key={src.src}
       >
-        <source src={embed.src} />
+        <source src={src.src} />
         Your browser does not support the video tag.
       </video>
     );
   }
 
-  const iframeSrc = embed.kind === "youtube" ? embed.embedUrl
-    : embed.kind === "drive" ? embed.embedUrl
-    : embed.src;
+  const iframeSrc = src.kind === "youtube" ? src.embedUrl
+    : src.kind === "drive" ? src.embedUrl
+    : src.src;
 
   return (
-    <>
-      {err ? (
-        <div className="w-full h-full flex flex-col items-center justify-center bg-black text-white gap-3 p-6">
-          <AlertCircle size={36} className="text-red-400" />
-          <p className="text-sm text-center text-gray-300">
-            This video couldn't be embedded. The source may require direct access.
-          </p>
-        </div>
-      ) : (
-        <iframe
-          src={iframeSrc}
-          className="w-full h-full border-0"
-          allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-          allowFullScreen
-          onError={() => setErr(true)}
-          sandbox={embed.kind === "iframe" ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
-        />
-      )}
-    </>
+    <iframe
+      key={iframeSrc}
+      src={iframeSrc}
+      className="w-full h-full border-0"
+      allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+      allowFullScreen
+      sandbox={src.kind === "iframe" ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
+    />
   );
 }
 
@@ -124,12 +117,12 @@ export default function WatchPage() {
     }
   }, [streamData]);
 
-  // Reset progress flag when episode changes
+  // Reset on episode change
   useEffect(() => {
     progressSaved.current = false;
   }, [episodeId]);
 
-  // Link protection — disable right-click & devtools shortcuts
+  // Link protection
   useEffect(() => {
     const prevent = (e: Event) => e.preventDefault();
     const preventKey = (e: KeyboardEvent) => {
@@ -137,9 +130,7 @@ export default function WatchPage() {
         e.key === "F12" ||
         (e.ctrlKey && ["u", "U"].includes(e.key)) ||
         (e.ctrlKey && e.shiftKey && ["i", "I", "j", "J", "c", "C"].includes(e.key))
-      ) {
-        e.preventDefault();
-      }
+      ) e.preventDefault();
     };
     document.addEventListener("contextmenu", prevent);
     document.addEventListener("keydown", preventKey);
@@ -160,14 +151,12 @@ export default function WatchPage() {
       className="min-h-screen bg-background pt-16 pb-8 select-none"
       style={{ userSelect: "none", WebkitUserSelect: "none" }}
     >
-      {/* Wide layout for player */}
       <div className="max-w-6xl mx-auto px-4">
 
-        {/* Back + episode title */}
+        {/* Header */}
         <div className="flex items-center gap-3 mt-3 mb-3">
           <Button
-            variant="ghost"
-            size="sm"
+            variant="ghost" size="sm"
             onClick={() => setLocation(`/anime/${animeId}`)}
             className="text-muted-foreground gap-1 flex-shrink-0"
             data-testid="button-back-to-anime"
@@ -182,21 +171,20 @@ export default function WatchPage() {
           )}
         </div>
 
-        {/* ── VIDEO PLAYER AREA ── */}
-        <div className="relative w-full rounded-xl overflow-hidden border border-primary/20 bg-black mb-4"
-          style={{ aspectRatio: "16/9" }}>
-
-          {/* Loading state */}
+        {/* ── VIDEO PLAYER ── */}
+        <div
+          className="relative w-full rounded-xl overflow-hidden border border-primary/20 bg-black mb-4"
+          style={{ aspectRatio: "16/9" }}
+        >
           {isLoading && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-10">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10">
               <div className="w-12 h-12 border-2 border-primary/30 border-t-primary rounded-full animate-spin mb-4" />
               <p className="text-muted-foreground text-sm">Verifying access...</p>
             </div>
           )}
 
-          {/* Error state */}
           {error && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-10 p-6">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 p-6">
               <Lock size={36} className="text-red-400 mb-4" />
               <p className="text-white font-semibold text-center mb-2">
                 {errMsg?.includes("device")
@@ -215,7 +203,6 @@ export default function WatchPage() {
             </div>
           )}
 
-          {/* Actual player */}
           {streamData?.videoUrl && !error && (
             <VideoPlayer url={streamData.videoUrl} />
           )}
@@ -230,7 +217,6 @@ export default function WatchPage() {
               </Button>
             </Link>
           ) : <div />}
-
           {nextEpisode ? (
             <Link href={`/watch/${animeId}/${nextEpisode.id}`}>
               <Button size="sm" className="gap-1 bg-primary hover:bg-primary/90" data-testid="button-next-episode">
@@ -263,15 +249,14 @@ export default function WatchPage() {
                     <span className={`text-sm truncate flex-1 ${ep.id === episodeId ? "text-primary font-semibold" : "text-foreground/80"}`}>
                       {ep.title}
                     </span>
-                    {ep.id === episodeId && (
-                      <Play size={11} className="text-primary flex-shrink-0 fill-primary" />
-                    )}
+                    {ep.id === episodeId && <Play size={11} className="text-primary flex-shrink-0 fill-primary" />}
                   </div>
                 </Link>
               ))}
             </div>
           </div>
         )}
+
       </div>
     </div>
   );

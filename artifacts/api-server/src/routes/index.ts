@@ -8,6 +8,7 @@ import adminSolveLinksRouter from "./adminSolveLinks.js";
 import animeRouter from "./anime.js";
 import userRouter from "./userRoutes.js";
 import solveLinksRouter from "./solveLinks.js";
+import storageRouter from "./storage.js";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use("/admin/solve-links", adminSolveLinksRouter);
 router.use("/anime", animeRouter);
 router.use("/user", userRouter);
 router.use("/solve-links", solveLinksRouter);
+router.use("/storage", storageRouter);
 
 export default router;

@@ -70,7 +70,7 @@ router.post("/favorites", requireAuth, async (req: AuthRequest, res) => {
 router.delete("/favorites/:animeId", requireAuth, async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.userId;
-    const animeId = parseInt(req.params["animeId"]!);
+    const animeId = parseInt(req.params["animeId"] as string);
     await db
       .delete(favoritesTable)
       .where(and(eq(favoritesTable.userId, userId), eq(favoritesTable.animeId, animeId)));

@@ -131,7 +131,7 @@ router.get("/featured", async (req: AuthRequest, res) => {
 // GET /api/anime/:animeId
 router.get("/:animeId", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const animeId = parseInt(req.params["animeId"]!);
+    const animeId = parseInt(req.params["animeId"] as string);
     const [anime] = await db.select().from(animeTable).where(eq(animeTable.id, animeId)).limit(1);
 
     if (!anime) {
@@ -175,8 +175,8 @@ router.get("/:animeId", requireAuth, async (req: AuthRequest, res) => {
 router.get("/:animeId/episodes/:episodeId/stream", requireAuth, async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.userId;
-    const animeId = parseInt(req.params["animeId"]!);
-    const episodeId = parseInt(req.params["episodeId"]!);
+    const animeId = parseInt(req.params["animeId"] as string);
+    const episodeId = parseInt(req.params["episodeId"] as string);
 
     // Check premium status for non-owners
     if (req.user!.role !== "owner") {

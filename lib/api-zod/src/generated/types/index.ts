@@ -34,6 +34,8 @@ export * from "./solveLinkInput";
 export * from "./solveLinkUpdate";
 export * from "./streamToken";
 export * from "./successResponse";
+export * from "./uploadUrlRequest";
+export * from "./uploadUrlResponse";
 export * from "./user";
 export * from "./userInput";
 export * from "./userListResponse";

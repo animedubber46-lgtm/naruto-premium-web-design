@@ -10,5 +10,6 @@ export interface Episode {
   animeId: number;
   episodeNumber: number;
   title: string;
+  videoUrl?: string | null;
   createdAt: string;
 }
