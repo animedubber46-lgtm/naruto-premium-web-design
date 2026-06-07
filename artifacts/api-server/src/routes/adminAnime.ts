@@ -116,6 +116,9 @@ router.post("/:animeId/episodes", requireAuth, requireOwner, async (req: AuthReq
       .values({ animeId, episodeNumber, title, videoUrl })
       .returning();
 
+    // Bump anime updatedAt so it surfaces in "Recently Added" on the home page
+    await db.update(animeTable).set({ updatedAt: new Date() }).where(eq(animeTable.id, animeId));
+
     res.status(201).json({
       id: episode.id,
       animeId: episode.animeId,

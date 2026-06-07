@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, useLocation } from "wouter";
-import { useGetAnime, useAddEpisode, useUpdateEpisode, useDeleteEpisode, getGetAnimeQueryKey } from "@workspace/api-client-react";
+import { useGetAnime, useAddEpisode, useUpdateEpisode, useDeleteEpisode, getGetAnimeQueryKey, getGetRecentAnimeQueryKey, getGetFeaturedAnimeQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,11 @@ export default function AdminEpisodesPage() {
     query: { enabled: !!animeId, queryKey: getGetAnimeQueryKey(animeId) },
   });
 
-  const refetch = () => qc.invalidateQueries({ queryKey: getGetAnimeQueryKey(animeId) });
+  const refetch = () => {
+    qc.invalidateQueries({ queryKey: getGetAnimeQueryKey(animeId) });
+    qc.invalidateQueries({ queryKey: getGetRecentAnimeQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetFeaturedAnimeQueryKey() });
+  };
 
   const addEpisode = useAddEpisode({
     mutation: {

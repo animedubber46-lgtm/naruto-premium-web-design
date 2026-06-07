@@ -83,7 +83,7 @@ router.get("/recent", async (req: AuthRequest, res) => {
     const recent = await db
       .select()
       .from(animeTable)
-      .orderBy(desc(animeTable.createdAt))
+      .orderBy(desc(animeTable.updatedAt))
       .limit(10);
 
     const result = await Promise.all(
