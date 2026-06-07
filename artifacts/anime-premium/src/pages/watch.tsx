@@ -3,62 +3,66 @@ import {
   useGetStreamToken, useGetAnime, useSaveWatchProgress,
   getGetStreamTokenQueryKey, getGetAnimeQueryKey,
 } from "@workspace/api-client-react";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Lock, Play, ChevronRight, AlertCircle } from "lucide-react";
+import { ChevronLeft, Lock, Play, ChevronRight, ExternalLink } from "lucide-react";
 
-// ── URL detection helpers ─────────────────────────────────────────────────────
+// ── URL detection ─────────────────────────────────────────────────────────────
 
-function getYouTubeId(url: string): string | null {
+function isTelegramUrl(url: string) {
+  return url.includes("t.me") || url.includes("telegram.me") || url.includes("telegram.org");
+}
+
+function isDriveUrl(url: string) {
+  return url.includes("drive.google.com") || url.includes("docs.google.com");
+}
+
+function isObjectStoragePath(url: string) {
+  return url.startsWith("/objects/");
+}
+
+function getYouTubeId(url: string) {
   const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1]! : null;
 }
 
-function getDriveFileId(url: string): string | null {
+function getDriveEmbedUrl(url: string) {
   const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([A-Za-z0-9_-]+)/);
-  return m ? m[1]! : null;
+  if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  return url;
 }
 
-function isDirectVideo(url: string): boolean {
+function isDirectVideo(url: string) {
   return /\.(mp4|webm|ogg|ogv|m3u8)(\?.*)?$/i.test(url);
 }
 
-function isObjectStoragePath(url: string): boolean {
-  return url.startsWith("/objects/");
-}
+// ── Video section ─────────────────────────────────────────────────────────────
 
-type VideoSrc =
-  | { kind: "native"; src: string }        // Object storage upload or direct .mp4
-  | { kind: "youtube"; embedUrl: string }
-  | { kind: "drive"; embedUrl: string }
-  | { kind: "iframe"; src: string };
-
-function resolveVideoSrc(url: string | null | undefined): VideoSrc | null {
-  if (!url) return null;
-
-  // Uploaded video (object storage path like /objects/uploads/...)
-  if (isObjectStoragePath(url)) {
-    return { kind: "native", src: `/api/storage${url}` };
+function VideoSection({ url }: { url: string }) {
+  // 1. Telegram → open-in-browser card
+  if (isTelegramUrl(url)) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-blue-950/60 to-background gap-5 p-8">
+        <div className="w-16 h-16 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center">
+          <svg viewBox="0 0 24 24" className="w-8 h-8 fill-blue-400">
+            <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248l-2.01 9.477c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.873.744z"/>
+          </svg>
+        </div>
+        <div className="text-center">
+          <p className="text-white font-semibold text-lg mb-1">Watch on Telegram</p>
+          <p className="text-muted-foreground text-sm">This episode is hosted on Telegram</p>
+        </div>
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          <Button className="gap-2 bg-blue-600 hover:bg-blue-500 text-white px-8">
+            <ExternalLink size={15} /> Open in Telegram
+          </Button>
+        </a>
+      </div>
+    );
   }
 
-  const ytId = getYouTubeId(url);
-  if (ytId) return { kind: "youtube", embedUrl: `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0` };
-
-  const driveId = getDriveFileId(url);
-  if (driveId) return { kind: "drive", embedUrl: `https://drive.google.com/file/d/${driveId}/preview` };
-
-  if (isDirectVideo(url)) return { kind: "native", src: url };
-
-  return { kind: "iframe", src: url };
-}
-
-// ── Video Player ──────────────────────────────────────────────────────────────
-
-function VideoPlayer({ url }: { url: string }) {
-  const src = resolveVideoSrc(url);
-  if (!src) return null;
-
-  if (src.kind === "native") {
+  // 2. Object storage upload → native video
+  if (isObjectStoragePath(url)) {
     return (
       <video
         className="w-full h-full bg-black"
@@ -66,26 +70,74 @@ function VideoPlayer({ url }: { url: string }) {
         autoPlay
         controlsList="nodownload"
         onContextMenu={(e) => e.preventDefault()}
-        key={src.src}
+        key={url}
       >
-        <source src={src.src} />
-        Your browser does not support the video tag.
+        <source src={`/api/storage${url}`} />
       </video>
     );
   }
 
-  const iframeSrc = src.kind === "youtube" ? src.embedUrl
-    : src.kind === "drive" ? src.embedUrl
-    : src.src;
+  // 3. Direct video file → native video
+  if (isDirectVideo(url)) {
+    return (
+      <video
+        className="w-full h-full bg-black"
+        controls
+        autoPlay
+        controlsList="nodownload"
+        onContextMenu={(e) => e.preventDefault()}
+        key={url}
+      >
+        <source src={url} />
+      </video>
+    );
+  }
 
+  // 4. YouTube
+  const ytId = getYouTubeId(url);
+  if (ytId) {
+    return (
+      <iframe
+        key={ytId}
+        src={`https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0`}
+        className="w-full h-full border-0"
+        allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+        allowFullScreen
+      />
+    );
+  }
+
+  // 5. Google Drive → iframe, block the "open externally" button with an overlay
+  if (isDriveUrl(url)) {
+    const embedUrl = getDriveEmbedUrl(url);
+    return (
+      <div className="relative w-full h-full">
+        <iframe
+          key={embedUrl}
+          src={embedUrl}
+          className="w-full h-full border-0"
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowFullScreen
+        />
+        {/* Block the Drive "open in new tab" button (top-right corner) */}
+        <div
+          className="absolute top-0 right-0 w-16 h-14 z-10"
+          style={{ pointerEvents: "all", background: "transparent" }}
+          onContextMenu={(e) => e.preventDefault()}
+        />
+      </div>
+    );
+  }
+
+  // 6. Generic iframe fallback
   return (
     <iframe
-      key={iframeSrc}
-      src={iframeSrc}
+      key={url}
+      src={url}
       className="w-full h-full border-0"
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
       allowFullScreen
-      sandbox={src.kind === "iframe" ? "allow-scripts allow-same-origin allow-forms allow-presentation" : undefined}
+      sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
     />
   );
 }
@@ -97,7 +149,6 @@ export default function WatchPage() {
   const animeId = parseInt(params.animeId || "0");
   const episodeId = parseInt(params.episodeId || "0");
   const [, setLocation] = useLocation();
-  const progressSaved = useRef(false);
 
   const { data: anime } = useGetAnime(animeId, {
     query: { enabled: !!animeId, queryKey: getGetAnimeQueryKey(animeId) },
@@ -109,20 +160,13 @@ export default function WatchPage() {
 
   const saveProgress = useSaveWatchProgress();
 
-  // Save initial progress once per episode
   useEffect(() => {
-    if (streamData?.videoUrl && !progressSaved.current) {
-      progressSaved.current = true;
+    if (streamData?.videoUrl) {
       saveProgress.mutate({ data: { animeId, episodeId, progressSeconds: 0 } });
     }
-  }, [streamData]);
-
-  // Reset on episode change
-  useEffect(() => {
-    progressSaved.current = false;
   }, [episodeId]);
 
-  // Link protection
+  // Link / devtools protection
   useEffect(() => {
     const prevent = (e: Event) => e.preventDefault();
     const preventKey = (e: KeyboardEvent) => {
@@ -149,7 +193,7 @@ export default function WatchPage() {
   return (
     <div
       className="min-h-screen bg-background pt-16 pb-8 select-none"
-      style={{ userSelect: "none", WebkitUserSelect: "none" }}
+      style={{ userSelect: "none", WebkitUserSelect: "none" } as React.CSSProperties}
     >
       <div className="max-w-6xl mx-auto px-4">
 
@@ -204,7 +248,7 @@ export default function WatchPage() {
           )}
 
           {streamData?.videoUrl && !error && (
-            <VideoPlayer url={streamData.videoUrl} />
+            <VideoSection url={streamData.videoUrl} />
           )}
         </div>
 

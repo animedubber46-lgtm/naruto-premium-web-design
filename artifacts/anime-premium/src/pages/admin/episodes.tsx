@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useGetAnime, useAddEpisode, useUpdateEpisode, useDeleteEpisode, getGetAnimeQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,70 +8,15 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, ChevronLeft, Upload, CheckCircle, Loader, Film, Link2 } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronLeft, HardDrive, Send } from "lucide-react";
 import type { Episode } from "@workspace/api-client-react";
 
-// ── Video Upload Hook ──────────────────────────────────────────────────────────
-function useVideoUpload(onSuccess: (objectPath: string) => void) {
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [uploadedName, setUploadedName] = useState<string | null>(null);
-  const { toast } = useToast();
+function isTelegramUrl(url: string) {
+  return url.includes("t.me") || url.includes("telegram.me") || url.includes("telegram.org");
+}
 
-  const uploadFile = async (file: File) => {
-    if (!file.type.startsWith("video/")) {
-      toast({ title: "Invalid file", description: "Please select a video file", variant: "destructive" });
-      return;
-    }
-
-    setUploading(true);
-    setProgress(5);
-
-    try {
-      const token = localStorage.getItem("authToken");
-      // Step 1: Request presigned URL
-      const metaRes = await fetch("/api/storage/uploads/request-url", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
-      });
-      if (!metaRes.ok) throw new Error("Failed to get upload URL");
-      const { uploadURL, objectPath } = await metaRes.json();
-
-      setProgress(20);
-
-      // Step 2: Upload directly to GCS with progress tracking
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.upload.addEventListener("progress", (e) => {
-          if (e.lengthComputable) {
-            setProgress(20 + Math.round((e.loaded / e.total) * 75));
-          }
-        });
-        xhr.addEventListener("load", () => xhr.status < 400 ? resolve() : reject(new Error("Upload failed")));
-        xhr.addEventListener("error", () => reject(new Error("Upload failed")));
-        xhr.open("PUT", uploadURL);
-        xhr.setRequestHeader("Content-Type", file.type);
-        xhr.send(file);
-      });
-
-      setProgress(100);
-      setUploadedName(file.name);
-      onSuccess(objectPath);
-      toast({ title: "Video uploaded!", description: file.name });
-    } catch (err: any) {
-      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
-      setProgress(0);
-      setUploadedName(null);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  return { uploadFile, uploading, progress, uploadedName };
+function isDriveUrl(url: string) {
+  return url.includes("drive.google.com") || url.includes("docs.google.com");
 }
 
 export default function AdminEpisodesPage() {
@@ -82,18 +27,13 @@ export default function AdminEpisodesPage() {
   const { toast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [editEpisode, setEditEpisode] = useState<Episode | null>(null);
-  const [form, setForm] = useState({ episodeNumber: "", title: "", telegramUrl: "", videoObjectPath: "" });
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [form, setForm] = useState({ episodeNumber: "", title: "", driveUrl: "", telegramUrl: "" });
 
   const { data: anime, isLoading } = useGetAnime(animeId, {
     query: { enabled: !!animeId, queryKey: getGetAnimeQueryKey(animeId) },
   });
 
   const refetch = () => qc.invalidateQueries({ queryKey: getGetAnimeQueryKey(animeId) });
-
-  const { uploadFile, uploading, progress, uploadedName } = useVideoUpload((objectPath) => {
-    setForm(f => ({ ...f, videoObjectPath: objectPath }));
-  });
 
   const addEpisode = useAddEpisode({
     mutation: {
@@ -118,26 +58,25 @@ export default function AdminEpisodesPage() {
 
   const openAdd = () => {
     setEditEpisode(null);
-    setForm({ episodeNumber: "", title: "", telegramUrl: "", videoObjectPath: "" });
+    setForm({ episodeNumber: "", title: "", driveUrl: "", telegramUrl: "" });
     setFormOpen(true);
   };
 
   const openEdit = (ep: Episode) => {
     setEditEpisode(ep);
-    // If existing videoUrl is an object path, keep it; otherwise it's a legacy/telegram url
-    const isObject = ep.videoUrl?.startsWith("/objects/");
+    const existingUrl = ep.videoUrl ?? "";
     setForm({
       episodeNumber: ep.episodeNumber.toString(),
       title: ep.title,
-      telegramUrl: isObject ? "" : (ep.videoUrl ?? ""),
-      videoObjectPath: isObject ? (ep.videoUrl ?? "") : "",
+      driveUrl: isDriveUrl(existingUrl) ? existingUrl : "",
+      telegramUrl: isTelegramUrl(existingUrl) ? existingUrl : "",
     });
     setFormOpen(true);
   };
 
   const handleSubmit = () => {
-    // videoUrl priority: uploaded object path > telegram link
-    const videoUrl = form.videoObjectPath || form.telegramUrl || null;
+    // Drive takes priority; fallback to telegram; fallback to existing (edit only)
+    const videoUrl = form.driveUrl.trim() || form.telegramUrl.trim() || null;
     if (editEpisode) {
       updateEpisode.mutate({
         animeId, episodeId: editEpisode.id,
@@ -150,13 +89,27 @@ export default function AdminEpisodesPage() {
     } else {
       addEpisode.mutate({
         animeId,
-        data: { episodeNumber: parseInt(form.episodeNumber), title: form.title, videoUrl: videoUrl ?? "" },
+        data: {
+          episodeNumber: parseInt(form.episodeNumber),
+          title: form.title,
+          videoUrl: videoUrl ?? "",
+        },
       });
     }
   };
 
-  const isSubmitDisabled = addEpisode.isPending || updateEpisode.isPending || uploading ||
-    !form.episodeNumber || !form.title || (!editEpisode && !form.videoObjectPath && !form.telegramUrl);
+  const getVideoLabel = (ep: Episode) => {
+    if (!ep.videoUrl) return null;
+    if (ep.videoUrl.startsWith("/objects/")) return { icon: <span className="text-green-400 text-xs">🎬</span>, label: "Uploaded", color: "text-green-400" };
+    if (isTelegramUrl(ep.videoUrl)) return { icon: <Send size={10} />, label: "Telegram", color: "text-blue-400" };
+    if (isDriveUrl(ep.videoUrl)) return { icon: <HardDrive size={10} />, label: "Drive", color: "text-purple-400" };
+    return { icon: <span className="text-xs">🔗</span>, label: "Link", color: "text-muted-foreground" };
+  };
+
+  const isSaveDisabled =
+    addEpisode.isPending || updateEpisode.isPending ||
+    !form.episodeNumber || !form.title ||
+    (!editEpisode && !form.driveUrl.trim() && !form.telegramUrl.trim());
 
   return (
     <div className="min-h-screen bg-background pt-20 pb-12">
@@ -194,7 +147,7 @@ export default function AdminEpisodesPage() {
               </thead>
               <tbody>
                 {anime.episodes.map((ep) => {
-                  const isUploaded = ep.videoUrl?.startsWith("/objects/");
+                  const label = getVideoLabel(ep);
                   return (
                     <tr key={ep.id} className="border-b border-border/30 hover:bg-secondary/20 transition-colors" data-testid={`row-episode-${ep.id}`}>
                       <td className="p-3">
@@ -204,12 +157,12 @@ export default function AdminEpisodesPage() {
                       </td>
                       <td className="p-3 font-medium text-foreground">{ep.title}</td>
                       <td className="p-3 hidden sm:table-cell">
-                        {ep.videoUrl ? (
-                          isUploaded
-                            ? <span className="flex items-center gap-1 text-xs text-green-400"><Film size={11} /> Uploaded</span>
-                            : <span className="flex items-center gap-1 text-xs text-blue-400"><Link2 size={11} /> Link</span>
+                        {label ? (
+                          <span className={`flex items-center gap-1 text-xs ${label.color}`}>
+                            {label.icon} {label.label}
+                          </span>
                         ) : (
-                          <span className="text-xs text-muted-foreground">No video</span>
+                          <span className="text-xs text-muted-foreground/50">—</span>
                         )}
                       </td>
                       <td className="p-3">
@@ -234,8 +187,7 @@ export default function AdminEpisodesPage() {
           )}
         </div>
 
-        {/* Add / Edit Dialog */}
-        <Dialog open={formOpen} onOpenChange={(o) => { if (!uploading) setFormOpen(o); }}>
+        <Dialog open={formOpen} onOpenChange={setFormOpen}>
           <DialogContent className="glass-panel border-primary/20 max-w-md">
             <DialogHeader>
               <DialogTitle>{editEpisode ? "Edit Episode" : "Add Episode"}</DialogTitle>
@@ -252,84 +204,59 @@ export default function AdminEpisodesPage() {
                 </div>
               </div>
 
-              {/* Video Upload Section */}
-              <div className="rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4">
-                <p className="text-xs font-semibold text-foreground mb-3 flex items-center gap-2">
-                  <Film size={13} className="text-primary" /> Upload Video File
-                </p>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="video/*"
-                  className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFile(f); }}
+              {/* Google Drive Link */}
+              <div className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-3">
+                <Label className="text-xs font-semibold text-purple-300 mb-2 flex items-center gap-2">
+                  <HardDrive size={12} /> Google Drive Link
+                  <span className="text-xs text-muted-foreground font-normal ml-1">— streams inside app</span>
+                </Label>
+                <Input
+                  data-testid="input-ep-drive"
+                  value={form.driveUrl}
+                  onChange={(e) => setForm(f => ({ ...f, driveUrl: e.target.value, telegramUrl: e.target.value ? "" : f.telegramUrl }))}
+                  className="bg-background/50 border-purple-500/20 focus:border-purple-500/50"
+                  placeholder="https://drive.google.com/file/d/..."
                 />
-
-                {uploading ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Loader size={12} className="animate-spin text-primary" />
-                      <span>Uploading... {progress}%</span>
-                    </div>
-                    <div className="w-full bg-secondary rounded-full h-1.5">
-                      <div className="bg-primary h-1.5 rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
-                    </div>
-                  </div>
-                ) : form.videoObjectPath ? (
-                  <div className="flex items-center gap-2">
-                    <CheckCircle size={14} className="text-green-400" />
-                    <span className="text-xs text-green-400 flex-1 truncate">{uploadedName ?? "Video uploaded"}</span>
-                    <button onClick={() => { setForm(f => ({ ...f, videoObjectPath: "" })); if (fileInputRef.current) fileInputRef.current.value = ""; }} className="text-xs text-muted-foreground hover:text-destructive transition-colors">Remove</button>
-                  </div>
-                ) : (
-                  <Button type="button" variant="outline" size="sm" className="w-full gap-2 border-primary/40 text-primary hover:bg-primary/10" onClick={() => fileInputRef.current?.click()}>
-                    <Upload size={13} /> Choose Video File
-                  </Button>
-                )}
               </div>
 
-              {/* OR divider */}
               <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-border/50" />
+                <div className="flex-1 h-px bg-border/40" />
                 <span className="text-xs text-muted-foreground">OR</span>
-                <div className="flex-1 h-px bg-border/50" />
+                <div className="flex-1 h-px bg-border/40" />
               </div>
 
-              {/* Telegram / External Link */}
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1">
-                  <Link2 size={11} /> Telegram / External Link
-                  <span className="ml-1 text-muted-foreground/60">(for Telegram watchers)</span>
+              {/* Telegram Link */}
+              <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3">
+                <Label className="text-xs font-semibold text-blue-300 mb-2 flex items-center gap-2">
+                  <Send size={12} /> Telegram Link
+                  <span className="text-xs text-muted-foreground font-normal ml-1">— opens in browser</span>
                 </Label>
                 <Input
                   data-testid="input-ep-telegram"
                   value={form.telegramUrl}
-                  onChange={(e) => setForm(f => ({ ...f, telegramUrl: e.target.value }))}
-                  className="bg-background/50"
-                  placeholder="https://t.me/... or any link"
-                  disabled={!!form.videoObjectPath}
+                  onChange={(e) => setForm(f => ({ ...f, telegramUrl: e.target.value, driveUrl: e.target.value ? "" : f.driveUrl }))}
+                  className="bg-background/50 border-blue-500/20 focus:border-blue-500/50"
+                  placeholder="https://t.me/..."
+                  disabled={!!form.driveUrl.trim()}
                 />
-                {form.videoObjectPath && (
-                  <p className="text-xs text-muted-foreground/60 mt-1">Disabled — video file takes priority</p>
+                {form.driveUrl.trim() && (
+                  <p className="text-xs text-muted-foreground/50 mt-1">Clear Drive link to use Telegram</p>
                 )}
               </div>
 
-              {editEpisode && !form.videoObjectPath && !form.telegramUrl && (
-                <p className="text-xs text-amber-400/80 flex items-center gap-1">
-                  ⚠ Leave both empty to keep the current video
-                </p>
+              {editEpisode && !form.driveUrl.trim() && !form.telegramUrl.trim() && (
+                <p className="text-xs text-amber-400/80">⚠ Leave both empty to keep existing video</p>
               )}
 
               <div className="flex gap-2 pt-1">
-                <Button variant="outline" onClick={() => setFormOpen(false)} className="flex-1" disabled={uploading}>Cancel</Button>
+                <Button variant="outline" onClick={() => setFormOpen(false)} className="flex-1">Cancel</Button>
                 <Button
                   className="flex-1 bg-primary"
-                  disabled={isSubmitDisabled}
+                  disabled={isSaveDisabled}
                   onClick={handleSubmit}
                   data-testid="button-save-episode"
                 >
-                  {(addEpisode.isPending || updateEpisode.isPending) ? "Saving..." : uploading ? "Uploading..." : editEpisode ? "Update" : "Add Episode"}
+                  {(addEpisode.isPending || updateEpisode.isPending) ? "Saving..." : editEpisode ? "Update" : "Add Episode"}
                 </Button>
               </div>
             </div>

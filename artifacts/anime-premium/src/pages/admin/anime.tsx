@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   useListAnime, useCreateAnime, useUpdateAnime, useDeleteAnime,
-  getListAnimeQueryKey
+  getListAnimeQueryKey, getGetFeaturedAnimeQueryKey, getGetRecentAnimeQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -45,7 +45,11 @@ export default function AdminAnimePage() {
     { query: { queryKey: getListAnimeQueryKey({ page, limit: 20 }) } }
   );
 
-  const refetch = () => qc.invalidateQueries({ queryKey: ["listAnime"] });
+  const refetch = () => {
+    qc.invalidateQueries({ queryKey: ["listAnime"] });
+    qc.invalidateQueries({ queryKey: getGetFeaturedAnimeQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetRecentAnimeQueryKey() });
+  };
 
   const createAnime = useCreateAnime({
     mutation: {
