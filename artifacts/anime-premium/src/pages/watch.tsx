@@ -119,12 +119,6 @@ function VideoSection({ url }: { url: string }) {
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
         />
-        {/* Solid overlay that covers and hides the Drive external-link button */}
-        <div
-          className="absolute top-0 right-0 bg-black z-20"
-          style={{ width: 60, height: 56, pointerEvents: "all" }}
-          onContextMenu={(e) => e.preventDefault()}
-        />
       </div>
     );
   }
