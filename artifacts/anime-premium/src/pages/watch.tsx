@@ -119,6 +119,13 @@ function VideoSection({ url }: { url: string }) {
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
         />
+        {/* Transparent click-shield over Drive's "open in new tab" arrow button */}
+        <div
+          className="absolute top-0 right-0 z-20"
+          style={{ width: 64, height: 60, background: "transparent", pointerEvents: "all", cursor: "default" }}
+          onClick={(e) => e.preventDefault()}
+          onContextMenu={(e) => e.preventDefault()}
+        />
       </div>
     );
   }
