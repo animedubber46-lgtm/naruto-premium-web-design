@@ -5,7 +5,7 @@ import {
 } from "@workspace/api-client-react";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Lock, Play, ChevronRight, ExternalLink, Maximize, Minimize, RotateCcw } from "lucide-react";
+import { ChevronLeft, Lock, Play, ChevronRight, ExternalLink, Maximize, Minimize, RotateCcw, Settings, X } from "lucide-react";
 
 // ── URL detection ─────────────────────────────────────────────────────────────
 
@@ -152,6 +152,7 @@ export default function WatchPage() {
   const playerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [rotateAngle, setRotateAngle] = useState(0);
+  const [showSettings, setShowSettings] = useState(false);
 
   const { data: anime } = useGetAnime(animeId, {
     query: { enabled: !!animeId, queryKey: getGetAnimeQueryKey(animeId) },
@@ -273,8 +274,9 @@ export default function WatchPage() {
         {/* ── VIDEO PLAYER ── */}
         <div
           ref={playerRef}
-          className="relative w-full rounded-xl overflow-hidden border border-primary/20 bg-black mb-0"
+          className="group relative w-full rounded-xl overflow-hidden border border-primary/20 bg-black mb-0"
           style={{ aspectRatio: "16/9" }}
+          onClick={() => { if (showSettings) setShowSettings(false); }}
         >
           {isLoading && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10">
@@ -305,6 +307,80 @@ export default function WatchPage() {
 
           {streamData?.videoUrl && !error && (
             <VideoSection url={streamData.videoUrl} />
+          )}
+
+          {/* ── Floating overlay controls (settings + fullscreen buttons) ── */}
+          {streamData?.videoUrl && !error && (
+            <div className="absolute inset-0 z-30 pointer-events-none">
+
+              {/* Settings gear — top-right, appears on hover */}
+              <div className="absolute top-3 right-3 pointer-events-auto flex flex-col items-end gap-2">
+                <button
+                  onClick={(e) => { e.stopPropagation(); setShowSettings((s) => !s); }}
+                  title="Video settings"
+                  className={`flex items-center justify-center w-9 h-9 rounded-full bg-black/70 border border-white/10 text-white/80 hover:text-white hover:bg-black/90 hover:border-primary/50 transition-all shadow-lg opacity-0 group-hover:opacity-100 focus:opacity-100 ${showSettings ? "opacity-100 border-primary/60 bg-black/90" : ""}`}
+                  data-testid="button-video-settings"
+                >
+                  <Settings size={16} />
+                </button>
+
+                {/* Settings dropdown panel */}
+                {showSettings && (
+                  <div
+                    className="bg-black/90 border border-white/10 rounded-xl shadow-2xl p-3 w-52 text-sm pointer-events-auto"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+                      <span className="font-semibold text-white text-xs uppercase tracking-widest">Settings</span>
+                      <button onClick={() => setShowSettings(false)} className="text-white/40 hover:text-white transition-colors">
+                        <X size={14} />
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => { handleRotate(); setShowSettings(false); }}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-all text-left"
+                    >
+                      <RotateCcw size={14} className="flex-shrink-0" />
+                      <span>Rotate Screen</span>
+                    </button>
+
+                    <button
+                      onClick={() => { handleFullscreen(); setShowSettings(false); }}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-all text-left"
+                    >
+                      {isFullscreen ? <Minimize size={14} className="flex-shrink-0" /> : <Maximize size={14} className="flex-shrink-0" />}
+                      <span>{isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Fullscreen floating controls — bottom bar, only in fullscreen */}
+              {isFullscreen && (
+                <div className="absolute bottom-0 left-0 right-0 pointer-events-auto flex items-center justify-end gap-2 px-4 py-3 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={handleRotate}
+                    title="Rotate screen"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs font-medium text-white/80 hover:text-white hover:bg-white/20 transition-all"
+                    data-testid="button-rotate-fullscreen"
+                  >
+                    <RotateCcw size={14} />
+                    <span>Rotate</span>
+                  </button>
+                  <button
+                    onClick={handleFullscreen}
+                    title="Exit fullscreen"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/80 border border-primary/40 text-xs font-medium text-white hover:bg-primary transition-all"
+                    data-testid="button-exit-fullscreen"
+                  >
+                    <Minimize size={14} />
+                    <span>Exit</span>
+                  </button>
+                </div>
+              )}
+
+            </div>
           )}
         </div>
 
