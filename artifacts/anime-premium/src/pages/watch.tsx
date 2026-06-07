@@ -3,9 +3,9 @@ import {
   useGetStreamToken, useGetAnime, useSaveWatchProgress,
   getGetStreamTokenQueryKey, getGetAnimeQueryKey,
 } from "@workspace/api-client-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Lock, Play, ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronLeft, Lock, Play, ChevronRight, ExternalLink, Maximize, Minimize, RotateCcw } from "lucide-react";
 
 // ── URL detection ─────────────────────────────────────────────────────────────
 
@@ -36,13 +36,13 @@ function isDirectVideo(url: string) {
   return /\.(mp4|webm|ogg|ogv|m3u8)(\?.*)?$/i.test(url);
 }
 
-// ── Video section ─────────────────────────────────────────────────────────────
+// ── Video content (inside the 16/9 box) ───────────────────────────────────────
 
 function VideoSection({ url }: { url: string }) {
   // 1. Telegram → open-in-browser card
   if (isTelegramUrl(url)) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-blue-950/60 to-background gap-5 p-8">
+      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-blue-950/60 to-black gap-5 p-8">
         <div className="w-16 h-16 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center">
           <svg viewBox="0 0 24 24" className="w-8 h-8 fill-blue-400">
             <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248l-2.01 9.477c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.873.744z"/>
@@ -107,11 +107,11 @@ function VideoSection({ url }: { url: string }) {
     );
   }
 
-  // 5. Google Drive → iframe, block the "open externally" button with an overlay
+  // 5. Google Drive → iframe + solid black overlay hiding the "open in new tab" button
   if (isDriveUrl(url)) {
     const embedUrl = getDriveEmbedUrl(url);
     return (
-      <div className="relative w-full h-full">
+      <div className="relative w-full h-full bg-black">
         <iframe
           key={embedUrl}
           src={embedUrl}
@@ -119,10 +119,10 @@ function VideoSection({ url }: { url: string }) {
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
         />
-        {/* Block the Drive "open in new tab" button (top-right corner) */}
+        {/* Solid overlay that covers and hides the Drive external-link button */}
         <div
-          className="absolute top-0 right-0 w-16 h-14 z-10"
-          style={{ pointerEvents: "all", background: "transparent" }}
+          className="absolute top-0 right-0 bg-black z-20"
+          style={{ width: 60, height: 56, pointerEvents: "all" }}
           onContextMenu={(e) => e.preventDefault()}
         />
       </div>
@@ -149,6 +149,9 @@ export default function WatchPage() {
   const animeId = parseInt(params.animeId || "0");
   const episodeId = parseInt(params.episodeId || "0");
   const [, setLocation] = useLocation();
+  const playerRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [rotateAngle, setRotateAngle] = useState(0);
 
   const { data: anime } = useGetAnime(animeId, {
     query: { enabled: !!animeId, queryKey: getGetAnimeQueryKey(animeId) },
@@ -165,6 +168,13 @@ export default function WatchPage() {
       saveProgress.mutate({ data: { animeId, episodeId, progressSeconds: 0 } });
     }
   }, [episodeId]);
+
+  // Track fullscreen state
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
 
   // Link / devtools protection
   useEffect(() => {
@@ -183,6 +193,51 @@ export default function WatchPage() {
       document.removeEventListener("keydown", preventKey);
     };
   }, []);
+
+  // ── Fullscreen ──
+  const handleFullscreen = useCallback(async () => {
+    if (!document.fullscreenElement) {
+      await playerRef.current?.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  }, []);
+
+  // ── Rotate ──
+  const handleRotate = useCallback(async () => {
+    // Try native Screen Orientation API first (mobile)
+    try {
+      const orientation = screen.orientation as any;
+      if (orientation?.lock) {
+        const current = screen.orientation.type;
+        if (current.includes("portrait")) {
+          await orientation.lock("landscape");
+        } else {
+          await orientation.lock("portrait");
+        }
+        return;
+      }
+    } catch {
+      // Not supported or requires fullscreen — fall through to CSS rotation
+    }
+
+    // CSS rotation fallback (desktop)
+    const next = (rotateAngle + 90) % 360;
+    setRotateAngle(next);
+    if (playerRef.current) {
+      if (next === 90 || next === 270) {
+        playerRef.current.style.transform = `rotate(${next}deg)`;
+        playerRef.current.style.width = "56.25vw";
+        playerRef.current.style.height = "100vw";
+        playerRef.current.style.margin = "auto";
+      } else {
+        playerRef.current.style.transform = "";
+        playerRef.current.style.width = "";
+        playerRef.current.style.height = "";
+        playerRef.current.style.margin = "";
+      }
+    }
+  }, [rotateAngle]);
 
   const currentEpisode = anime?.episodes?.find((e) => e.id === episodeId);
   const currentIndex = anime?.episodes?.findIndex((e) => e.id === episodeId) ?? -1;
@@ -217,7 +272,8 @@ export default function WatchPage() {
 
         {/* ── VIDEO PLAYER ── */}
         <div
-          className="relative w-full rounded-xl overflow-hidden border border-primary/20 bg-black mb-4"
+          ref={playerRef}
+          className="relative w-full rounded-xl overflow-hidden border border-primary/20 bg-black mb-0"
           style={{ aspectRatio: "16/9" }}
         >
           {isLoading && (
@@ -251,6 +307,33 @@ export default function WatchPage() {
             <VideoSection url={streamData.videoUrl} />
           )}
         </div>
+
+        {/* ── PLAYER CONTROLS BAR ── */}
+        {streamData?.videoUrl && !error && (
+          <div className="flex items-center justify-end gap-2 px-1 py-1.5 mb-3 bg-black/60 rounded-b-xl border-x border-b border-primary/20">
+            {/* Rotate */}
+            <button
+              onClick={handleRotate}
+              title="Rotate screen"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-white/10 transition-all"
+              data-testid="button-rotate"
+            >
+              <RotateCcw size={14} />
+              <span className="hidden sm:inline">Rotate</span>
+            </button>
+
+            {/* Fullscreen */}
+            <button
+              onClick={handleFullscreen}
+              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-primary hover:text-white hover:bg-primary/40 transition-all border border-primary/30"
+              data-testid="button-fullscreen"
+            >
+              {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
+              <span className="hidden sm:inline">{isFullscreen ? "Exit" : "Fullscreen"}</span>
+            </button>
+          </div>
+        )}
 
         {/* ── EPISODE NAV ── */}
         <div className="flex items-center justify-between mb-5">
