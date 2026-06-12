@@ -108,25 +108,20 @@ function VideoSection({ url }: { url: string }) {
     );
   }
 
-  // 5. Google Drive → iframe + solid black overlay hiding the "open in new tab" button
+  // 5. Google Drive → iframe shifted up so Drive's toolbar (Pop-out button) is clipped out of view
   if (isDriveUrl(url)) {
     const embedUrl = getDriveEmbedUrl(url);
+    // Shift the iframe UP by 48px and make it taller by 48px so the top Drive toolbar
+    // (which holds the "Pop-out" arrow) is hidden above the overflow:hidden boundary.
     return (
-      <div className="relative w-full h-full bg-black">
+      <div className="relative w-full h-full bg-black overflow-hidden">
         <iframe
           key={embedUrl}
           src={embedUrl}
-          className="w-full h-full border-0"
+          className="absolute border-0"
+          style={{ top: -48, left: 0, width: "100%", height: "calc(100% + 48px)" }}
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
-        />
-        {/* Transparent click-shield over Drive's "open in new tab" / Pop-out button (larger to cover fullscreen position) */}
-        <div
-          className="absolute top-0 right-0"
-          style={{ width: 110, height: 70, background: "transparent", pointerEvents: "all", cursor: "default", zIndex: 2147483647 }}
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          onContextMenu={(e) => e.preventDefault()}
         />
       </div>
     );
