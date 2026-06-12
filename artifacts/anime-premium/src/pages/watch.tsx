@@ -146,55 +146,31 @@ function VideoSection({ url }: { url: string }) {
 
 // ── Floating Watermark ────────────────────────────────────────────────────────
 
-// Staggered positions for multiple watermark instances (covers all corners + centre)
-const WATERMARK_SLOTS = [
-  { x: 5,  y: 5  },
-  { x: 55, y: 5  },
-  { x: 5,  y: 75 },
-  { x: 55, y: 75 },
-  { x: 30, y: 40 },
-];
-
-function WatermarkInstance({ label, slot }: { label: string; slot: number }) {
-  const base = WATERMARK_SLOTS[slot]!;
-  const [pos, setPos] = useState(base);
+function FloatingWatermarks({ label }: { label: string }) {
+  const [pos, setPos] = useState({ x: 30, y: 40 });
 
   useEffect(() => {
-    const jitter = () => ({
-      x: Math.max(2, Math.min(85, base.x + (Math.random() - 0.5) * 20)),
-      y: Math.max(2, Math.min(88, base.y + (Math.random() - 0.5) * 18)),
+    const move = () => setPos({
+      x: 5 + Math.random() * 70,
+      y: 5 + Math.random() * 75,
     });
-    // Each slot starts at a different phase so they don't all move at once
-    const delay = setTimeout(() => {
-      setPos(jitter());
-      const id = setInterval(() => setPos(jitter()), 5000);
-      return () => clearInterval(id);
-    }, slot * 1100);
-    return () => clearTimeout(delay);
-  }, [base.x, base.y, slot]);
+    move();
+    const id = setInterval(move, 6000);
+    return () => clearInterval(id);
+  }, []);
 
   return (
     <div
-      className="absolute pointer-events-none select-none transition-all duration-[2500ms] ease-in-out"
+      className="absolute pointer-events-none select-none transition-all duration-[2000ms] ease-in-out"
       style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
     >
       <span
-        className="text-white/18 text-[10px] font-mono whitespace-nowrap tracking-widest uppercase"
-        style={{ textShadow: "0 1px 6px rgba(0,0,0,0.9)", opacity: 0.22 }}
+        className="font-bold text-sm text-white whitespace-nowrap tracking-widest uppercase"
+        style={{ textShadow: "0 0 12px rgba(0,0,0,1), 0 0 4px rgba(0,0,0,1)" }}
       >
         {label}
       </span>
     </div>
-  );
-}
-
-function FloatingWatermarks({ label }: { label: string }) {
-  return (
-    <>
-      {WATERMARK_SLOTS.map((_, i) => (
-        <WatermarkInstance key={i} label={label} slot={i} />
-      ))}
-    </>
   );
 }
 
@@ -211,10 +187,7 @@ export default function WatchPage() {
   const [showSettings, setShowSettings] = useState(false);
 
   const { user } = useAuth();
-  const watermarkLabel = useMemo(
-    () => user?.username ? `${user.username} · AI WORLD ANIME DUBBER` : "AI WORLD ANIME DUBBER",
-    [user?.username]
-  );
+  const watermarkLabel = "AI WORLD ANIME DUBBER";
   const [screenBlocked, setScreenBlocked] = useState(false);
 
   const { data: anime } = useGetAnime(animeId, {
@@ -233,18 +206,34 @@ export default function WatchPage() {
     }
   }, [episodeId]);
 
-  // Screen recording deterrent — blackout when tab becomes hidden (e.g. screen-share tab picker)
+  // Screen recording deterrent — blackout on tab hide OR window blur
   useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        setScreenBlocked(true);
-      } else {
-        // Small delay so screen capture tools see the black frame
-        setTimeout(() => setScreenBlocked(false), 800);
-      }
+    let restoreTimer: ReturnType<typeof setTimeout>;
+
+    const block = () => {
+      clearTimeout(restoreTimer);
+      setScreenBlocked(true);
     };
+    const unblock = () => {
+      clearTimeout(restoreTimer);
+      // Delay restore so any screen-capture tool picks up the black frame
+      restoreTimer = setTimeout(() => setScreenBlocked(false), 1200);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") block(); else unblock();
+    };
+
     document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", block);
+    window.addEventListener("focus", unblock);
+
+    return () => {
+      clearTimeout(restoreTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", block);
+      window.removeEventListener("focus", unblock);
+    };
   }, []);
 
   // Track fullscreen state
