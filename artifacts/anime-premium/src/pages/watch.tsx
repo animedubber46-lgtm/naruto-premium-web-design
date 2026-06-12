@@ -214,12 +214,13 @@ export default function WatchPage() {
       restoreTimer = setTimeout(() => setScreenBlocked(false), 1200);
     };
 
-    // No blackout in fullscreen — only trigger when user is in normal (windowed) mode
+    // visibilitychange fires in both windowed and fullscreen — tab hide always blackouts
     const onVisibility = () => {
-      if (document.fullscreenElement) return;
       if (document.visibilityState === "hidden") block(); else unblock();
     };
 
+    // blur/focus only in windowed mode — in fullscreen, blur fires on every iframe focus
+    // change and causes unwanted blinking
     const onBlur = () => {
       if (!document.fullscreenElement) block();
     };
