@@ -214,12 +214,12 @@ export default function WatchPage() {
       restoreTimer = setTimeout(() => setScreenBlocked(false), 1200);
     };
 
+    // No blackout in fullscreen — only trigger when user is in normal (windowed) mode
     const onVisibility = () => {
+      if (document.fullscreenElement) return;
       if (document.visibilityState === "hidden") block(); else unblock();
     };
 
-    // Only blackout on blur when NOT in fullscreen — fullscreen fires blur constantly
-    // (iframe focus grabs, fullscreen transition events, etc.) causing unwanted blinks.
     const onBlur = () => {
       if (!document.fullscreenElement) block();
     };
