@@ -3,7 +3,8 @@ import {
   useGetStreamToken, useGetAnime, useSaveWatchProgress,
   getGetStreamTokenQueryKey, getGetAnimeQueryKey,
 } from "@workspace/api-client-react";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, Lock, Play, ChevronRight, ExternalLink, Maximize, Minimize, RotateCcw, Settings, X } from "lucide-react";
 
@@ -143,6 +144,38 @@ function VideoSection({ url }: { url: string }) {
   );
 }
 
+// ── Floating Watermark ────────────────────────────────────────────────────────
+
+function FloatingWatermark({ label }: { label: string }) {
+  const [pos, setPos] = useState({ x: 10, y: 10 });
+
+  useEffect(() => {
+    const move = () => {
+      setPos({
+        x: 5 + Math.random() * 75,
+        y: 5 + Math.random() * 80,
+      });
+    };
+    move();
+    const id = setInterval(move, 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <div
+      className="absolute pointer-events-none select-none z-25 transition-all duration-[2000ms] ease-in-out"
+      style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+    >
+      <span
+        className="text-white/20 text-xs font-mono whitespace-nowrap"
+        style={{ textShadow: "0 0 8px rgba(0,0,0,0.8)" }}
+      >
+        {label}
+      </span>
+    </div>
+  );
+}
+
 // ── Main Watch Page ───────────────────────────────────────────────────────────
 
 export default function WatchPage() {
@@ -154,6 +187,9 @@ export default function WatchPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [rotateAngle, setRotateAngle] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
+
+  const { user } = useAuth();
+  const watermarkLabel = useMemo(() => user?.username ? `${user.username} · AI WORLD` : "AI WORLD", [user?.username]);
 
   const { data: anime } = useGetAnime(animeId, {
     query: { enabled: !!animeId, queryKey: getGetAnimeQueryKey(animeId) },
@@ -313,6 +349,9 @@ export default function WatchPage() {
           {/* ── Floating overlay controls (settings + fullscreen buttons) ── */}
           {streamData?.videoUrl && !error && (
             <div className="absolute inset-0 z-30 pointer-events-none">
+
+              {/* Dynamic floating watermark */}
+              <FloatingWatermark label={watermarkLabel} />
 
               {/* Settings gear — top-right, appears on hover */}
               <div className="absolute top-3 right-3 pointer-events-auto flex flex-col items-end gap-2">
