@@ -243,22 +243,67 @@ export default function WatchPage() {
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
-  // Link / devtools protection
+  // ── Link / devtools / screenshot key protection ──
   useEffect(() => {
     const prevent = (e: Event) => e.preventDefault();
+
     const preventKey = (e: KeyboardEvent) => {
-      if (
-        e.key === "F12" ||
-        (e.ctrlKey && ["u", "U"].includes(e.key)) ||
-        (e.ctrlKey && e.shiftKey && ["i", "I", "j", "J", "c", "C"].includes(e.key))
-      ) e.preventDefault();
+      const k = e.key;
+      const ctrl = e.ctrlKey, shift = e.shiftKey, meta = e.metaKey, alt = e.altKey;
+
+      // DevTools
+      if (k === "F12") { e.preventDefault(); return; }
+      if (ctrl && ["u", "U"].includes(k)) { e.preventDefault(); return; }
+      if (ctrl && shift && ["i", "I", "j", "J", "c", "C"].includes(k)) { e.preventDefault(); return; }
+
+      // Screenshot shortcuts → block + show blackout
+      const isScreenshot =
+        k === "PrintScreen" ||
+        k === "Print" ||
+        (meta && shift && ["3", "4", "5", "s", "S"].includes(k)) ||  // macOS
+        (ctrl && shift && ["s", "S"].includes(k)) ||                  // some tools
+        (meta && ctrl && shift && ["3", "4"].includes(k)) ||          // macOS partial
+        (alt && k === "PrintScreen") ||                                // Alt+PrtSc
+        (ctrl && k === "PrintScreen") ||                              // Ctrl+PrtSc
+        (ctrl && alt && ["a", "A"].includes(k)) ||                    // QQ/WeChat
+        (meta && shift && k === "4") ||                               // macOS area
+        k === "Snapshot";
+
+      if (isScreenshot) {
+        e.preventDefault();
+        setScreenBlocked(true);
+        setTimeout(() => setScreenBlocked(false), 2000);
+      }
     };
+
     document.addEventListener("contextmenu", prevent);
     document.addEventListener("keydown", preventKey);
     return () => {
       document.removeEventListener("contextmenu", prevent);
       document.removeEventListener("keydown", preventKey);
     };
+  }, []);
+
+  // ── Clipboard image monitoring (catches tools that bypass key events) ──
+  useEffect(() => {
+    const checkClipboard = async () => {
+      try {
+        if (navigator.clipboard?.read) {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            if (item.types.some((t) => t.startsWith("image/"))) {
+              setScreenBlocked(true);
+              setTimeout(() => setScreenBlocked(false), 2500);
+              break;
+            }
+          }
+        }
+      } catch {
+        // Clipboard permission denied — normal, ignore
+      }
+    };
+    const id = setInterval(checkClipboard, 2000);
+    return () => clearInterval(id);
   }, []);
 
   // ── Fullscreen ──
