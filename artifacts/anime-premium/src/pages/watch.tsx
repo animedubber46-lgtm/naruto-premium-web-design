@@ -146,33 +146,55 @@ function VideoSection({ url }: { url: string }) {
 
 // ── Floating Watermark ────────────────────────────────────────────────────────
 
-function FloatingWatermark({ label }: { label: string }) {
-  const [pos, setPos] = useState({ x: 10, y: 10 });
+// Staggered positions for multiple watermark instances (covers all corners + centre)
+const WATERMARK_SLOTS = [
+  { x: 5,  y: 5  },
+  { x: 55, y: 5  },
+  { x: 5,  y: 75 },
+  { x: 55, y: 75 },
+  { x: 30, y: 40 },
+];
+
+function WatermarkInstance({ label, slot }: { label: string; slot: number }) {
+  const base = WATERMARK_SLOTS[slot]!;
+  const [pos, setPos] = useState(base);
 
   useEffect(() => {
-    const move = () => {
-      setPos({
-        x: 5 + Math.random() * 75,
-        y: 5 + Math.random() * 80,
-      });
-    };
-    move();
-    const id = setInterval(move, 5000);
-    return () => clearInterval(id);
-  }, []);
+    const jitter = () => ({
+      x: Math.max(2, Math.min(85, base.x + (Math.random() - 0.5) * 20)),
+      y: Math.max(2, Math.min(88, base.y + (Math.random() - 0.5) * 18)),
+    });
+    // Each slot starts at a different phase so they don't all move at once
+    const delay = setTimeout(() => {
+      setPos(jitter());
+      const id = setInterval(() => setPos(jitter()), 5000);
+      return () => clearInterval(id);
+    }, slot * 1100);
+    return () => clearTimeout(delay);
+  }, [base.x, base.y, slot]);
 
   return (
     <div
-      className="absolute pointer-events-none select-none z-25 transition-all duration-[2000ms] ease-in-out"
+      className="absolute pointer-events-none select-none transition-all duration-[2500ms] ease-in-out"
       style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
     >
       <span
-        className="text-white/20 text-xs font-mono whitespace-nowrap"
-        style={{ textShadow: "0 0 8px rgba(0,0,0,0.8)" }}
+        className="text-white/18 text-[10px] font-mono whitespace-nowrap tracking-widest uppercase"
+        style={{ textShadow: "0 1px 6px rgba(0,0,0,0.9)", opacity: 0.22 }}
       >
         {label}
       </span>
     </div>
+  );
+}
+
+function FloatingWatermarks({ label }: { label: string }) {
+  return (
+    <>
+      {WATERMARK_SLOTS.map((_, i) => (
+        <WatermarkInstance key={i} label={label} slot={i} />
+      ))}
+    </>
   );
 }
 
@@ -189,7 +211,11 @@ export default function WatchPage() {
   const [showSettings, setShowSettings] = useState(false);
 
   const { user } = useAuth();
-  const watermarkLabel = useMemo(() => user?.username ? `${user.username} · AI WORLD` : "AI WORLD", [user?.username]);
+  const watermarkLabel = useMemo(
+    () => user?.username ? `${user.username} · AI WORLD ANIME DUBBER` : "AI WORLD ANIME DUBBER",
+    [user?.username]
+  );
+  const [screenBlocked, setScreenBlocked] = useState(false);
 
   const { data: anime } = useGetAnime(animeId, {
     query: { enabled: !!animeId, queryKey: getGetAnimeQueryKey(animeId) },
@@ -206,6 +232,20 @@ export default function WatchPage() {
       saveProgress.mutate({ data: { animeId, episodeId, progressSeconds: 0 } });
     }
   }, [episodeId]);
+
+  // Screen recording deterrent — blackout when tab becomes hidden (e.g. screen-share tab picker)
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        setScreenBlocked(true);
+      } else {
+        // Small delay so screen capture tools see the black frame
+        setTimeout(() => setScreenBlocked(false), 800);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   // Track fullscreen state
   useEffect(() => {
@@ -346,12 +386,20 @@ export default function WatchPage() {
             <VideoSection url={streamData.videoUrl} />
           )}
 
+          {/* Screen recording blackout — covers entire player when tab is hidden */}
+          {screenBlocked && (
+            <div className="absolute inset-0 z-50 bg-black flex flex-col items-center justify-center gap-3 pointer-events-none select-none">
+              <div className="text-white/60 text-sm font-semibold tracking-widest uppercase">AI WORLD ANIME DUBBER</div>
+              <div className="text-white/30 text-xs">Protected Content</div>
+            </div>
+          )}
+
           {/* ── Floating overlay controls (settings + fullscreen buttons) ── */}
           {streamData?.videoUrl && !error && (
             <div className="absolute inset-0 z-30 pointer-events-none">
 
               {/* Dynamic floating watermark */}
-              <FloatingWatermark label={watermarkLabel} />
+              <FloatingWatermarks label={watermarkLabel} />
 
               {/* Settings gear — top-right, appears on hover */}
               <div className="absolute top-3 right-3 pointer-events-auto flex flex-col items-end gap-2">
