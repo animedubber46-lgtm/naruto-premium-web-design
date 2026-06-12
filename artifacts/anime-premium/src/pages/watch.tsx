@@ -201,7 +201,7 @@ export default function WatchPage() {
     }
   }, [episodeId]);
 
-  // Screen recording deterrent — blackout on tab hide OR window blur
+  // Screen recording deterrent — blackout on tab hide; blur only outside fullscreen
   useEffect(() => {
     let restoreTimer: ReturnType<typeof setTimeout>;
 
@@ -211,7 +211,6 @@ export default function WatchPage() {
     };
     const unblock = () => {
       clearTimeout(restoreTimer);
-      // Delay restore so any screen-capture tool picks up the black frame
       restoreTimer = setTimeout(() => setScreenBlocked(false), 1200);
     };
 
@@ -219,15 +218,24 @@ export default function WatchPage() {
       if (document.visibilityState === "hidden") block(); else unblock();
     };
 
+    // Only blackout on blur when NOT in fullscreen — fullscreen fires blur constantly
+    // (iframe focus grabs, fullscreen transition events, etc.) causing unwanted blinks.
+    const onBlur = () => {
+      if (!document.fullscreenElement) block();
+    };
+    const onFocus = () => {
+      if (!document.fullscreenElement) unblock();
+    };
+
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("blur", block);
-    window.addEventListener("focus", unblock);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
 
     return () => {
       clearTimeout(restoreTimer);
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("blur", block);
-      window.removeEventListener("focus", unblock);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
     };
   }, []);
 
