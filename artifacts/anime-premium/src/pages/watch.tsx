@@ -120,11 +120,12 @@ function VideoSection({ url }: { url: string }) {
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
         />
-        {/* Transparent click-shield over Drive's "open in new tab" arrow button */}
+        {/* Transparent click-shield over Drive's "open in new tab" / Pop-out button (larger to cover fullscreen position) */}
         <div
-          className="absolute top-0 right-0 z-20"
-          style={{ width: 64, height: 60, background: "transparent", pointerEvents: "all", cursor: "default" }}
-          onClick={(e) => e.preventDefault()}
+          className="absolute top-0 right-0"
+          style={{ width: 110, height: 70, background: "transparent", pointerEvents: "all", cursor: "default", zIndex: 2147483647 }}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+          onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
           onContextMenu={(e) => e.preventDefault()}
         />
       </div>
