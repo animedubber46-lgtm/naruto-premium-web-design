@@ -119,9 +119,8 @@ function VideoSection({ url }: { url: string }) {
           key={embedUrl}
           src={embedUrl}
           className="absolute border-0"
-          style={{ top: -48, left: 0, width: "100%", height: "calc(100% + 48px)" }}
-          allow="autoplay; fullscreen; picture-in-picture"
-          allowFullScreen
+          style={{ top: -80, left: 0, width: "100%", height: "calc(100% + 80px)" }}
+          allow="autoplay; picture-in-picture"
         />
       </div>
     );
@@ -427,6 +426,15 @@ export default function WatchPage() {
           {/* ── Floating overlay controls (settings + fullscreen buttons) ── */}
           {streamData?.videoUrl && !error && (
             <div className="absolute inset-0 z-30 pointer-events-none">
+
+              {/* Permanent top-right blocker — covers Drive Pop-out button in ALL modes including fullscreen */}
+              <div
+                className="absolute top-0 right-0 pointer-events-auto"
+                style={{ width: 130, height: 90, background: "transparent", cursor: "default" }}
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                onContextMenu={(e) => e.preventDefault()}
+              />
 
               {/* Dynamic floating watermark */}
               <FloatingWatermarks label={watermarkLabel} />
