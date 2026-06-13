@@ -157,6 +157,7 @@ export const UpdateUserParams = zod.object({
 export const UpdateUserBody = zod.object({
   isActive: zod.boolean().nullish(),
   premiumDays: zod.number().nullish(),
+  premiumExpiresAt: zod.string().nullish(),
   password: zod.string().nullish(),
 });
 

@@ -138,9 +138,10 @@ router.get("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) 
 router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
     const userId = parseInt(req.params["userId"] as string);
-    const { isActive, premiumDays, password } = req.body as {
+    const { isActive, premiumDays, premiumExpiresAt, password } = req.body as {
       isActive?: boolean | null;
       premiumDays?: number | null;
+      premiumExpiresAt?: string | null;
       password?: string | null;
     };
 
@@ -151,7 +152,10 @@ router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res
       updates.passwordHash = await hashPassword(password);
       updates.plainPassword = password;
     }
-    if (premiumDays) {
+    // premiumExpiresAt takes priority (direct date set); premiumDays extends from now/current expiry
+    if (premiumExpiresAt !== undefined && premiumExpiresAt !== null) {
+      updates.premiumExpiresAt = new Date(premiumExpiresAt);
+    } else if (premiumDays) {
       const [existing] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
       const base = existing?.premiumExpiresAt && new Date(existing.premiumExpiresAt) > new Date()
         ? new Date(existing.premiumExpiresAt)

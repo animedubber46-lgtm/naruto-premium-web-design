@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   useListAnime, useCreateAnime, useUpdateAnime, useDeleteAnime,
   getListAnimeQueryKey, getGetFeaturedAnimeQueryKey, getGetRecentAnimeQueryKey,
@@ -14,8 +14,24 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Tv, Plus, Pencil, Trash2, Play } from "lucide-react";
+import { Tv, Plus, Pencil, Trash2, Play, Search, Loader2, X, Sparkles } from "lucide-react";
 import type { Anime } from "@workspace/api-client-react";
+
+const TMDB_KEY = "251d0835a17be4affe4c91bc1dfb9b09";
+const TMDB_IMG = "https://image.tmdb.org/t/p/w300";
+
+interface TmdbResult {
+  id: number;
+  name: string;
+  overview: string;
+  poster_path: string | null;
+  first_air_date: string;
+  genre_ids: number[];
+}
+
+interface TmdbDetail {
+  genres: { id: number; name: string }[];
+}
 
 interface AnimeFormData {
   title: string;
@@ -39,6 +55,13 @@ export default function AdminAnimePage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editAnime, setEditAnime] = useState<Anime | null>(null);
   const [form, setForm] = useState<AnimeFormData>(defaultForm);
+
+  // TMDB state
+  const [tmdbResults, setTmdbResults] = useState<TmdbResult[]>([]);
+  const [tmdbSearching, setTmdbSearching] = useState(false);
+  const [tmdbApplying, setTmdbApplying] = useState<number | null>(null);
+  const [showTmdb, setShowTmdb] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data, isLoading } = useListAnime(
     { page, limit: 20 },
@@ -83,6 +106,16 @@ export default function AdminAnimePage() {
       status: (anime.status ?? "ongoing") as "ongoing" | "completed",
       isFeatured: anime.isFeatured ?? false,
     });
+    setTmdbResults([]);
+    setShowTmdb(false);
+    setFormOpen(true);
+  };
+
+  const openAdd = () => {
+    setEditAnime(null);
+    setForm(defaultForm);
+    setTmdbResults([]);
+    setShowTmdb(false);
     setFormOpen(true);
   };
 
@@ -96,11 +129,65 @@ export default function AdminAnimePage() {
       status: form.status,
       isFeatured: form.isFeatured,
     };
-
     if (editAnime) {
       updateAnime.mutate({ animeId: editAnime.id, data: payload });
     } else {
       createAnime.mutate({ data: payload });
+    }
+  };
+
+  // Debounced TMDB search
+  useEffect(() => {
+    if (!formOpen) return;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const q = form.title.trim();
+    if (q.length < 2) { setTmdbResults([]); setShowTmdb(false); return; }
+    debounceRef.current = setTimeout(async () => {
+      setTmdbSearching(true);
+      try {
+        const res = await fetch(
+          `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_KEY}&query=${encodeURIComponent(q)}&language=en-US&page=1`
+        );
+        const data = await res.json();
+        const results: TmdbResult[] = (data.results ?? []).slice(0, 8);
+        setTmdbResults(results);
+        setShowTmdb(results.length > 0);
+      } catch {
+        // silent fail
+      } finally {
+        setTmdbSearching(false);
+      }
+    }, 600);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [form.title, formOpen]);
+
+  const applyTmdb = async (result: TmdbResult) => {
+    setTmdbApplying(result.id);
+    try {
+      // fetch TV detail for genres
+      const detailRes = await fetch(
+        `https://api.themoviedb.org/3/tv/${result.id}?api_key=${TMDB_KEY}&language=en-US`
+      );
+      const detail: TmdbDetail = await detailRes.json();
+      const genres = detail.genres?.map((g) => g.name).join(", ") ?? "";
+      const year = result.first_air_date ? result.first_air_date.split("-")[0] : "";
+      const poster = result.poster_path ? `${TMDB_IMG}${result.poster_path}` : "";
+
+      setForm((f) => ({
+        ...f,
+        title: result.name,
+        description: result.overview || f.description,
+        coverImage: poster || f.coverImage,
+        genres: genres || f.genres,
+        releaseYear: year || f.releaseYear,
+      }));
+      setShowTmdb(false);
+      setTmdbResults([]);
+      toast({ title: "Auto-filled from TMDB!", description: result.name });
+    } catch {
+      toast({ title: "TMDB fetch failed", variant: "destructive" });
+    } finally {
+      setTmdbApplying(null);
     }
   };
 
@@ -118,7 +205,7 @@ export default function AdminAnimePage() {
             </h1>
             <p className="text-muted-foreground text-sm">{total} titles</p>
           </div>
-          <Button size="sm" className="gap-1.5 bg-primary" onClick={() => { setEditAnime(null); setForm(defaultForm); setFormOpen(true); }} data-testid="button-add-anime">
+          <Button size="sm" className="gap-1.5 bg-primary" onClick={openAdd} data-testid="button-add-anime">
             <Plus size={13} /> Add Anime
           </Button>
         </div>
@@ -195,16 +282,76 @@ export default function AdminAnimePage() {
         </div>
 
         {/* Add/Edit Dialog */}
-        <Dialog open={formOpen} onOpenChange={setFormOpen}>
+        <Dialog open={formOpen} onOpenChange={(o) => { setFormOpen(o); if (!o) { setShowTmdb(false); setTmdbResults([]); } }}>
           <DialogContent className="glass-panel border-primary/20 max-w-lg">
             <DialogHeader>
-              <DialogTitle>{editAnime ? "Edit Anime" : "Add New Anime"}</DialogTitle>
+              <DialogTitle className="flex items-center gap-2">
+                {editAnime ? "Edit Anime" : "Add New Anime"}
+                <span className="ml-auto flex items-center gap-1 text-xs font-normal text-primary/70 bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
+                  <Sparkles size={10} /> TMDB auto-fill
+                </span>
+              </DialogTitle>
             </DialogHeader>
-            <div className="space-y-3 pt-2 max-h-[70vh] overflow-y-auto pr-1">
-              <div>
+            <div className="space-y-3 pt-2 max-h-[75vh] overflow-y-auto pr-1">
+              {/* Title with TMDB search */}
+              <div className="relative">
                 <Label className="text-xs text-muted-foreground mb-1 block">Title *</Label>
-                <Input data-testid="input-anime-title" value={form.title} onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))} className="bg-background/50" placeholder="Anime title" />
+                <div className="relative">
+                  <Input
+                    data-testid="input-anime-title"
+                    value={form.title}
+                    onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))}
+                    className="bg-background/50 pr-8"
+                    placeholder="Type anime title — TMDB will auto-suggest"
+                  />
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2">
+                    {tmdbSearching
+                      ? <Loader2 size={13} className="animate-spin text-primary" />
+                      : form.title.length >= 2
+                        ? <Search size={13} className="text-primary/60" />
+                        : null
+                    }
+                  </div>
+                </div>
+
+                {/* TMDB results dropdown */}
+                {showTmdb && tmdbResults.length > 0 && (
+                  <div className="absolute z-50 left-0 right-0 mt-1 bg-background/95 border border-primary/30 rounded-xl shadow-2xl overflow-hidden">
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
+                      <span className="text-xs text-primary font-semibold flex items-center gap-1">
+                        <Sparkles size={11} /> TMDB Results — click to auto-fill
+                      </span>
+                      <button onClick={() => setShowTmdb(false)} className="text-muted-foreground hover:text-foreground">
+                        <X size={13} />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 p-2 max-h-56 overflow-y-auto">
+                      {tmdbResults.map((r) => (
+                        <button
+                          key={r.id}
+                          onClick={() => applyTmdb(r)}
+                          disabled={tmdbApplying === r.id}
+                          className="group relative rounded-lg overflow-hidden border border-border/40 hover:border-primary/60 transition-all hover:scale-105 focus:outline-none focus:border-primary"
+                        >
+                          {r.poster_path
+                            ? <img src={`${TMDB_IMG}${r.poster_path}`} alt={r.name} className="w-full aspect-[2/3] object-cover" />
+                            : <div className="w-full aspect-[2/3] bg-secondary/60 flex items-center justify-center text-xs text-muted-foreground p-1">{r.name}</div>
+                          }
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-1.5">
+                            <p className="text-white text-[10px] font-bold leading-tight line-clamp-2">{r.name}</p>
+                          </div>
+                          {tmdbApplying === r.id && (
+                            <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                              <Loader2 size={16} className="animate-spin text-primary" />
+                            </div>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
+
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Description</Label>
                 <textarea
@@ -216,10 +363,29 @@ export default function AdminAnimePage() {
                   placeholder="Description..."
                 />
               </div>
+
+              {/* Cover image with preview */}
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Cover Image URL</Label>
-                <Input data-testid="input-anime-cover" value={form.coverImage} onChange={(e) => setForm(f => ({ ...f, coverImage: e.target.value }))} className="bg-background/50" placeholder="https://..." />
+                <div className="flex gap-2 items-start">
+                  <Input
+                    data-testid="input-anime-cover"
+                    value={form.coverImage}
+                    onChange={(e) => setForm(f => ({ ...f, coverImage: e.target.value }))}
+                    className="bg-background/50 flex-1"
+                    placeholder="https://..."
+                  />
+                  {form.coverImage && (
+                    <img
+                      src={form.coverImage}
+                      alt="cover preview"
+                      className="w-10 h-14 object-cover rounded border border-border/50 flex-shrink-0"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                    />
+                  )}
+                </div>
               </div>
+
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Genres (comma separated)</Label>
                 <Input data-testid="input-anime-genres" value={form.genres} onChange={(e) => setForm(f => ({ ...f, genres: e.target.value }))} className="bg-background/50" placeholder="Action, Fantasy, Drama" />

@@ -865,6 +865,8 @@ components:
           type: ["boolean", "null"]
         premiumDays:
           type: ["integer", "null"]
+        premiumExpiresAt:
+          type: ["string", "null"]
         password:
           type: ["string", "null"]
 

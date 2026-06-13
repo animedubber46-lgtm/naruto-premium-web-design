@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import {
   Users, Plus, Search, Shuffle, Trash2, Power, RefreshCw, Clock,
-  ChevronLeft, ChevronRight, Eye, EyeOff, Copy, Check, Info
+  ChevronLeft, ChevronRight, Eye, EyeOff, Copy, Check, Info, CalendarDays
 } from "lucide-react";
 import type { User } from "@workspace/api-client-react";
 
@@ -71,6 +71,11 @@ export default function AdminUsersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [detailUser, setDetailUser] = useState<User | null>(null);
   const [sessionsOpen, setSessionsOpen] = useState<number | null>(null);
+  const [premiumEditUser, setPremiumEditUser] = useState<User | null>(null);
+  const [premiumEditMode, setPremiumEditMode] = useState<"days" | "date">("days");
+  const [premiumEditDays, setPremiumEditDays] = useState("30");
+  const [premiumEditCustomDays, setPremiumEditCustomDays] = useState("");
+  const [premiumEditDate, setPremiumEditDate] = useState("");
   const [form, setForm] = useState({ username: "", password: "", premiumDays: "30" });
   const [customDays, setCustomDays] = useState("");
 
@@ -131,6 +136,30 @@ export default function AdminUsersPage() {
   const getPremiumDays = () => {
     if (form.premiumDays === "custom") return parseInt(customDays) || 30;
     return parseInt(form.premiumDays);
+  };
+
+  const openPremiumEdit = (u: User) => {
+    setPremiumEditUser(u);
+    setPremiumEditMode("days");
+    setPremiumEditDays("30");
+    setPremiumEditCustomDays("");
+    // prefill date with current expiry or today
+    const base = u.premiumExpiresAt && new Date(u.premiumExpiresAt) > new Date()
+      ? new Date(u.premiumExpiresAt)
+      : new Date();
+    setPremiumEditDate(base.toISOString().split("T")[0]);
+  };
+
+  const applyPremiumEdit = () => {
+    if (!premiumEditUser) return;
+    if (premiumEditMode === "date") {
+      if (!premiumEditDate) return;
+      updateUser.mutate({ userId: premiumEditUser.id, data: { premiumExpiresAt: new Date(premiumEditDate).toISOString() } });
+    } else {
+      const days = premiumEditDays === "custom" ? parseInt(premiumEditCustomDays) || 30 : parseInt(premiumEditDays);
+      updateUser.mutate({ userId: premiumEditUser.id, data: { premiumDays: days } });
+    }
+    setPremiumEditUser(null);
   };
 
   const isPremiumExpired = (user: User) => {
@@ -269,12 +298,12 @@ export default function AdminUsersPage() {
                             </Button>
                             <Button
                               size="sm" variant="ghost"
-                              onClick={() => updateUser.mutate({ userId: u.id, data: { premiumDays: 30 } })}
+                              onClick={() => openPremiumEdit(u)}
                               className="h-7 w-7 p-0 text-muted-foreground hover:text-green-400"
                               data-testid={`button-extend-${u.id}`}
-                              title="Extend 30 days"
+                              title="Edit premium"
                             >
-                              <Clock size={13} />
+                              <CalendarDays size={13} />
                             </Button>
                             {u.deviceId && (
                               <Button
@@ -477,6 +506,103 @@ export default function AdminUsersPage() {
                     onClick={() => { setSessionsOpen(detailUser.id); setDetailUser(null); }}
                   >
                     <Clock size={12} /> Sessions
+                  </Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Premium Edit Dialog */}
+        <Dialog open={!!premiumEditUser} onOpenChange={(o) => { if (!o) setPremiumEditUser(null); }}>
+          <DialogContent className="glass-panel border-primary/20 max-w-sm">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <CalendarDays size={16} className="text-green-400" />
+                Edit Premium — <span className="text-primary font-mono">{premiumEditUser?.username}</span>
+              </DialogTitle>
+            </DialogHeader>
+            {premiumEditUser && (
+              <div className="space-y-4 pt-1">
+                <div className="p-3 rounded-lg bg-secondary/30 border border-border/40 text-xs">
+                  <p className="text-muted-foreground mb-1">Current expiry</p>
+                  <p className={isPremiumExpired(premiumEditUser) ? "text-red-400 font-semibold" : "text-green-400 font-semibold"}>
+                    {premiumEditUser.premiumExpiresAt
+                      ? new Date(premiumEditUser.premiumExpiresAt).toLocaleString()
+                      : "No premium"}
+                  </p>
+                </div>
+
+                {/* Mode toggle */}
+                <div className="flex rounded-lg border border-border/50 overflow-hidden">
+                  <button
+                    onClick={() => setPremiumEditMode("days")}
+                    className={`flex-1 py-2 text-xs font-semibold transition-colors ${premiumEditMode === "days" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    Add Days
+                  </button>
+                  <button
+                    onClick={() => setPremiumEditMode("date")}
+                    className={`flex-1 py-2 text-xs font-semibold transition-colors ${premiumEditMode === "date" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    Set Exact Date
+                  </button>
+                </div>
+
+                {premiumEditMode === "days" ? (
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground block">Duration to add</Label>
+                    <Select value={premiumEditDays} onValueChange={setPremiumEditDays}>
+                      <SelectTrigger className="bg-background/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="15">15 Days</SelectItem>
+                        <SelectItem value="30">1 Month (30 days)</SelectItem>
+                        <SelectItem value="60">2 Months</SelectItem>
+                        <SelectItem value="90">3 Months</SelectItem>
+                        <SelectItem value="180">6 Months</SelectItem>
+                        <SelectItem value="365">1 Year</SelectItem>
+                        <SelectItem value="custom">Custom</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {premiumEditDays === "custom" && (
+                      <Input
+                        type="number"
+                        className="bg-background/50"
+                        placeholder="Number of days"
+                        value={premiumEditCustomDays}
+                        onChange={(e) => setPremiumEditCustomDays(e.target.value)}
+                      />
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Days are added from current expiry (or today if expired).
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground block">Set premium expiry date</Label>
+                    <Input
+                      type="date"
+                      className="bg-background/50"
+                      value={premiumEditDate}
+                      onChange={(e) => setPremiumEditDate(e.target.value)}
+                      min={new Date().toISOString().split("T")[0]}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Premium will expire at end of this date.
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-1">
+                  <Button variant="outline" onClick={() => setPremiumEditUser(null)} className="flex-1">Cancel</Button>
+                  <Button
+                    className="flex-1 bg-green-600 hover:bg-green-700"
+                    onClick={applyPremiumEdit}
+                    disabled={updateUser.isPending || (premiumEditMode === "days" && premiumEditDays === "custom" && !premiumEditCustomDays) || (premiumEditMode === "date" && !premiumEditDate)}
+                  >
+                    {updateUser.isPending ? "Saving..." : "Apply"}
                   </Button>
                 </div>
               </div>

@@ -11,5 +11,7 @@ export interface UserUpdate {
   /** @nullable */
   premiumDays?: number | null;
   /** @nullable */
+  premiumExpiresAt?: string | null;
+  /** @nullable */
   password?: string | null;
 }
