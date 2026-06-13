@@ -700,12 +700,12 @@ export const useGenerateUser = <
 /**
  * @summary Get a single user
  */
-export const getGetUserUrl = (userId: number) => {
+export const getGetUserUrl = (userId: string) => {
   return `/api/admin/users/${userId}`;
 };
 
 export const getUser = async (
-  userId: number,
+  userId: string,
   options?: RequestInit,
 ): Promise<User> => {
   return customFetch<User>(getGetUserUrl(userId), {
@@ -714,7 +714,7 @@ export const getUser = async (
   });
 };
 
-export const getGetUserQueryKey = (userId: number) => {
+export const getGetUserQueryKey = (userId: string) => {
   return [`/api/admin/users/${userId}`] as const;
 };
 
@@ -722,7 +722,7 @@ export const getGetUserQueryOptions = <
   TData = Awaited<ReturnType<typeof getUser>>,
   TError = ErrorType<unknown>,
 >(
-  userId: number,
+  userId: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>;
     request?: SecondParameter<typeof customFetch>;
@@ -759,7 +759,7 @@ export function useGetUser<
   TData = Awaited<ReturnType<typeof getUser>>,
   TError = ErrorType<unknown>,
 >(
-  userId: number,
+  userId: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>;
     request?: SecondParameter<typeof customFetch>;
@@ -777,12 +777,12 @@ export function useGetUser<
 /**
  * @summary Update user (enable/disable, extend premium)
  */
-export const getUpdateUserUrl = (userId: number) => {
+export const getUpdateUserUrl = (userId: string) => {
   return `/api/admin/users/${userId}`;
 };
 
 export const updateUser = async (
-  userId: number,
+  userId: string,
   userUpdate: UserUpdate,
   options?: RequestInit,
 ): Promise<User> => {
@@ -801,14 +801,14 @@ export const getUpdateUserMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateUser>>,
     TError,
-    { userId: number; data: BodyType<UserUpdate> },
+    { userId: string; data: BodyType<UserUpdate> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof updateUser>>,
   TError,
-  { userId: number; data: BodyType<UserUpdate> },
+  { userId: string; data: BodyType<UserUpdate> },
   TContext
 > => {
   const mutationKey = ["updateUser"];
@@ -822,7 +822,7 @@ export const getUpdateUserMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof updateUser>>,
-    { userId: number; data: BodyType<UserUpdate> }
+    { userId: string; data: BodyType<UserUpdate> }
   > = (props) => {
     const { userId, data } = props ?? {};
 
@@ -848,14 +848,14 @@ export const useUpdateUser = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateUser>>,
     TError,
-    { userId: number; data: BodyType<UserUpdate> },
+    { userId: string; data: BodyType<UserUpdate> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof updateUser>>,
   TError,
-  { userId: number; data: BodyType<UserUpdate> },
+  { userId: string; data: BodyType<UserUpdate> },
   TContext
 > => {
   return useMutation(getUpdateUserMutationOptions(options));
@@ -864,12 +864,12 @@ export const useUpdateUser = <
 /**
  * @summary Delete a user
  */
-export const getDeleteUserUrl = (userId: number) => {
+export const getDeleteUserUrl = (userId: string) => {
   return `/api/admin/users/${userId}`;
 };
 
 export const deleteUser = async (
-  userId: number,
+  userId: string,
   options?: RequestInit,
 ): Promise<SuccessResponse> => {
   return customFetch<SuccessResponse>(getDeleteUserUrl(userId), {
@@ -885,14 +885,14 @@ export const getDeleteUserMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof deleteUser>>,
     TError,
-    { userId: number },
+    { userId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof deleteUser>>,
   TError,
-  { userId: number },
+  { userId: string },
   TContext
 > => {
   const mutationKey = ["deleteUser"];
@@ -906,7 +906,7 @@ export const getDeleteUserMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof deleteUser>>,
-    { userId: number }
+    { userId: string }
   > = (props) => {
     const { userId } = props ?? {};
 
@@ -932,14 +932,14 @@ export const useDeleteUser = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof deleteUser>>,
     TError,
-    { userId: number },
+    { userId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof deleteUser>>,
   TError,
-  { userId: number },
+  { userId: string },
   TContext
 > => {
   return useMutation(getDeleteUserMutationOptions(options));
@@ -948,12 +948,12 @@ export const useDeleteUser = <
 /**
  * @summary Reset device lock for a user
  */
-export const getResetUserDeviceUrl = (userId: number) => {
+export const getResetUserDeviceUrl = (userId: string) => {
   return `/api/admin/users/${userId}/reset-device`;
 };
 
 export const resetUserDevice = async (
-  userId: number,
+  userId: string,
   options?: RequestInit,
 ): Promise<SuccessResponse> => {
   return customFetch<SuccessResponse>(getResetUserDeviceUrl(userId), {
@@ -969,14 +969,14 @@ export const getResetUserDeviceMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof resetUserDevice>>,
     TError,
-    { userId: number },
+    { userId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof resetUserDevice>>,
   TError,
-  { userId: number },
+  { userId: string },
   TContext
 > => {
   const mutationKey = ["resetUserDevice"];
@@ -990,7 +990,7 @@ export const getResetUserDeviceMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof resetUserDevice>>,
-    { userId: number }
+    { userId: string }
   > = (props) => {
     const { userId } = props ?? {};
 
@@ -1016,14 +1016,14 @@ export const useResetUserDevice = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof resetUserDevice>>,
     TError,
-    { userId: number },
+    { userId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof resetUserDevice>>,
   TError,
-  { userId: number },
+  { userId: string },
   TContext
 > => {
   return useMutation(getResetUserDeviceMutationOptions(options));
@@ -1032,12 +1032,12 @@ export const useResetUserDevice = <
 /**
  * @summary Get login history for a user
  */
-export const getGetUserSessionsUrl = (userId: number) => {
+export const getGetUserSessionsUrl = (userId: string) => {
   return `/api/admin/users/${userId}/sessions`;
 };
 
 export const getUserSessions = async (
-  userId: number,
+  userId: string,
   options?: RequestInit,
 ): Promise<Session[]> => {
   return customFetch<Session[]>(getGetUserSessionsUrl(userId), {
@@ -1046,7 +1046,7 @@ export const getUserSessions = async (
   });
 };
 
-export const getGetUserSessionsQueryKey = (userId: number) => {
+export const getGetUserSessionsQueryKey = (userId: string) => {
   return [`/api/admin/users/${userId}/sessions`] as const;
 };
 
@@ -1054,7 +1054,7 @@ export const getGetUserSessionsQueryOptions = <
   TData = Awaited<ReturnType<typeof getUserSessions>>,
   TError = ErrorType<unknown>,
 >(
-  userId: number,
+  userId: string,
   options?: {
     query?: UseQueryOptions<
       Awaited<ReturnType<typeof getUserSessions>>,
@@ -1097,7 +1097,7 @@ export function useGetUserSessions<
   TData = Awaited<ReturnType<typeof getUserSessions>>,
   TError = ErrorType<unknown>,
 >(
-  userId: number,
+  userId: string,
   options?: {
     query?: UseQueryOptions<
       Awaited<ReturnType<typeof getUserSessions>>,
@@ -1205,12 +1205,12 @@ export const useCreateAnime = <
 /**
  * @summary Update anime details
  */
-export const getUpdateAnimeUrl = (animeId: number) => {
+export const getUpdateAnimeUrl = (animeId: string) => {
   return `/api/admin/anime/${animeId}`;
 };
 
 export const updateAnime = async (
-  animeId: number,
+  animeId: string,
   animeUpdate: AnimeUpdate,
   options?: RequestInit,
 ): Promise<Anime> => {
@@ -1229,14 +1229,14 @@ export const getUpdateAnimeMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateAnime>>,
     TError,
-    { animeId: number; data: BodyType<AnimeUpdate> },
+    { animeId: string; data: BodyType<AnimeUpdate> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof updateAnime>>,
   TError,
-  { animeId: number; data: BodyType<AnimeUpdate> },
+  { animeId: string; data: BodyType<AnimeUpdate> },
   TContext
 > => {
   const mutationKey = ["updateAnime"];
@@ -1250,7 +1250,7 @@ export const getUpdateAnimeMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof updateAnime>>,
-    { animeId: number; data: BodyType<AnimeUpdate> }
+    { animeId: string; data: BodyType<AnimeUpdate> }
   > = (props) => {
     const { animeId, data } = props ?? {};
 
@@ -1276,14 +1276,14 @@ export const useUpdateAnime = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateAnime>>,
     TError,
-    { animeId: number; data: BodyType<AnimeUpdate> },
+    { animeId: string; data: BodyType<AnimeUpdate> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof updateAnime>>,
   TError,
-  { animeId: number; data: BodyType<AnimeUpdate> },
+  { animeId: string; data: BodyType<AnimeUpdate> },
   TContext
 > => {
   return useMutation(getUpdateAnimeMutationOptions(options));
@@ -1292,12 +1292,12 @@ export const useUpdateAnime = <
 /**
  * @summary Delete anime
  */
-export const getDeleteAnimeUrl = (animeId: number) => {
+export const getDeleteAnimeUrl = (animeId: string) => {
   return `/api/admin/anime/${animeId}`;
 };
 
 export const deleteAnime = async (
-  animeId: number,
+  animeId: string,
   options?: RequestInit,
 ): Promise<SuccessResponse> => {
   return customFetch<SuccessResponse>(getDeleteAnimeUrl(animeId), {
@@ -1313,14 +1313,14 @@ export const getDeleteAnimeMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof deleteAnime>>,
     TError,
-    { animeId: number },
+    { animeId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof deleteAnime>>,
   TError,
-  { animeId: number },
+  { animeId: string },
   TContext
 > => {
   const mutationKey = ["deleteAnime"];
@@ -1334,7 +1334,7 @@ export const getDeleteAnimeMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof deleteAnime>>,
-    { animeId: number }
+    { animeId: string }
   > = (props) => {
     const { animeId } = props ?? {};
 
@@ -1360,14 +1360,14 @@ export const useDeleteAnime = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof deleteAnime>>,
     TError,
-    { animeId: number },
+    { animeId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof deleteAnime>>,
   TError,
-  { animeId: number },
+  { animeId: string },
   TContext
 > => {
   return useMutation(getDeleteAnimeMutationOptions(options));
@@ -1376,12 +1376,12 @@ export const useDeleteAnime = <
 /**
  * @summary Add an episode to an anime
  */
-export const getAddEpisodeUrl = (animeId: number) => {
+export const getAddEpisodeUrl = (animeId: string) => {
   return `/api/admin/anime/${animeId}/episodes`;
 };
 
 export const addEpisode = async (
-  animeId: number,
+  animeId: string,
   episodeInput: EpisodeInput,
   options?: RequestInit,
 ): Promise<Episode> => {
@@ -1400,14 +1400,14 @@ export const getAddEpisodeMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof addEpisode>>,
     TError,
-    { animeId: number; data: BodyType<EpisodeInput> },
+    { animeId: string; data: BodyType<EpisodeInput> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof addEpisode>>,
   TError,
-  { animeId: number; data: BodyType<EpisodeInput> },
+  { animeId: string; data: BodyType<EpisodeInput> },
   TContext
 > => {
   const mutationKey = ["addEpisode"];
@@ -1421,7 +1421,7 @@ export const getAddEpisodeMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof addEpisode>>,
-    { animeId: number; data: BodyType<EpisodeInput> }
+    { animeId: string; data: BodyType<EpisodeInput> }
   > = (props) => {
     const { animeId, data } = props ?? {};
 
@@ -1447,14 +1447,14 @@ export const useAddEpisode = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof addEpisode>>,
     TError,
-    { animeId: number; data: BodyType<EpisodeInput> },
+    { animeId: string; data: BodyType<EpisodeInput> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof addEpisode>>,
   TError,
-  { animeId: number; data: BodyType<EpisodeInput> },
+  { animeId: string; data: BodyType<EpisodeInput> },
   TContext
 > => {
   return useMutation(getAddEpisodeMutationOptions(options));
@@ -1463,13 +1463,13 @@ export const useAddEpisode = <
 /**
  * @summary Update episode
  */
-export const getUpdateEpisodeUrl = (animeId: number, episodeId: number) => {
+export const getUpdateEpisodeUrl = (animeId: string, episodeId: string) => {
   return `/api/admin/anime/${animeId}/episodes/${episodeId}`;
 };
 
 export const updateEpisode = async (
-  animeId: number,
-  episodeId: number,
+  animeId: string,
+  episodeId: string,
   episodeUpdate: EpisodeUpdate,
   options?: RequestInit,
 ): Promise<Episode> => {
@@ -1488,14 +1488,14 @@ export const getUpdateEpisodeMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateEpisode>>,
     TError,
-    { animeId: number; episodeId: number; data: BodyType<EpisodeUpdate> },
+    { animeId: string; episodeId: string; data: BodyType<EpisodeUpdate> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof updateEpisode>>,
   TError,
-  { animeId: number; episodeId: number; data: BodyType<EpisodeUpdate> },
+  { animeId: string; episodeId: string; data: BodyType<EpisodeUpdate> },
   TContext
 > => {
   const mutationKey = ["updateEpisode"];
@@ -1509,7 +1509,7 @@ export const getUpdateEpisodeMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof updateEpisode>>,
-    { animeId: number; episodeId: number; data: BodyType<EpisodeUpdate> }
+    { animeId: string; episodeId: string; data: BodyType<EpisodeUpdate> }
   > = (props) => {
     const { animeId, episodeId, data } = props ?? {};
 
@@ -1535,14 +1535,14 @@ export const useUpdateEpisode = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateEpisode>>,
     TError,
-    { animeId: number; episodeId: number; data: BodyType<EpisodeUpdate> },
+    { animeId: string; episodeId: string; data: BodyType<EpisodeUpdate> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof updateEpisode>>,
   TError,
-  { animeId: number; episodeId: number; data: BodyType<EpisodeUpdate> },
+  { animeId: string; episodeId: string; data: BodyType<EpisodeUpdate> },
   TContext
 > => {
   return useMutation(getUpdateEpisodeMutationOptions(options));
@@ -1551,13 +1551,13 @@ export const useUpdateEpisode = <
 /**
  * @summary Delete episode
  */
-export const getDeleteEpisodeUrl = (animeId: number, episodeId: number) => {
+export const getDeleteEpisodeUrl = (animeId: string, episodeId: string) => {
   return `/api/admin/anime/${animeId}/episodes/${episodeId}`;
 };
 
 export const deleteEpisode = async (
-  animeId: number,
-  episodeId: number,
+  animeId: string,
+  episodeId: string,
   options?: RequestInit,
 ): Promise<SuccessResponse> => {
   return customFetch<SuccessResponse>(getDeleteEpisodeUrl(animeId, episodeId), {
@@ -1573,14 +1573,14 @@ export const getDeleteEpisodeMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof deleteEpisode>>,
     TError,
-    { animeId: number; episodeId: number },
+    { animeId: string; episodeId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof deleteEpisode>>,
   TError,
-  { animeId: number; episodeId: number },
+  { animeId: string; episodeId: string },
   TContext
 > => {
   const mutationKey = ["deleteEpisode"];
@@ -1594,7 +1594,7 @@ export const getDeleteEpisodeMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof deleteEpisode>>,
-    { animeId: number; episodeId: number }
+    { animeId: string; episodeId: string }
   > = (props) => {
     const { animeId, episodeId } = props ?? {};
 
@@ -1620,14 +1620,14 @@ export const useDeleteEpisode = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof deleteEpisode>>,
     TError,
-    { animeId: number; episodeId: number },
+    { animeId: string; episodeId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof deleteEpisode>>,
   TError,
-  { animeId: number; episodeId: number },
+  { animeId: string; episodeId: string },
   TContext
 > => {
   return useMutation(getDeleteEpisodeMutationOptions(options));
@@ -1797,12 +1797,12 @@ export const useCreateSolveLink = <
 /**
  * @summary Update a solve link post
  */
-export const getUpdateSolveLinkUrl = (linkId: number) => {
+export const getUpdateSolveLinkUrl = (linkId: string) => {
   return `/api/admin/solve-links/${linkId}`;
 };
 
 export const updateSolveLink = async (
-  linkId: number,
+  linkId: string,
   solveLinkUpdate: SolveLinkUpdate,
   options?: RequestInit,
 ): Promise<SolveLink> => {
@@ -1821,14 +1821,14 @@ export const getUpdateSolveLinkMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateSolveLink>>,
     TError,
-    { linkId: number; data: BodyType<SolveLinkUpdate> },
+    { linkId: string; data: BodyType<SolveLinkUpdate> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof updateSolveLink>>,
   TError,
-  { linkId: number; data: BodyType<SolveLinkUpdate> },
+  { linkId: string; data: BodyType<SolveLinkUpdate> },
   TContext
 > => {
   const mutationKey = ["updateSolveLink"];
@@ -1842,7 +1842,7 @@ export const getUpdateSolveLinkMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof updateSolveLink>>,
-    { linkId: number; data: BodyType<SolveLinkUpdate> }
+    { linkId: string; data: BodyType<SolveLinkUpdate> }
   > = (props) => {
     const { linkId, data } = props ?? {};
 
@@ -1868,14 +1868,14 @@ export const useUpdateSolveLink = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof updateSolveLink>>,
     TError,
-    { linkId: number; data: BodyType<SolveLinkUpdate> },
+    { linkId: string; data: BodyType<SolveLinkUpdate> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof updateSolveLink>>,
   TError,
-  { linkId: number; data: BodyType<SolveLinkUpdate> },
+  { linkId: string; data: BodyType<SolveLinkUpdate> },
   TContext
 > => {
   return useMutation(getUpdateSolveLinkMutationOptions(options));
@@ -1884,12 +1884,12 @@ export const useUpdateSolveLink = <
 /**
  * @summary Delete a solve link post
  */
-export const getDeleteSolveLinkUrl = (linkId: number) => {
+export const getDeleteSolveLinkUrl = (linkId: string) => {
   return `/api/admin/solve-links/${linkId}`;
 };
 
 export const deleteSolveLink = async (
-  linkId: number,
+  linkId: string,
   options?: RequestInit,
 ): Promise<SuccessResponse> => {
   return customFetch<SuccessResponse>(getDeleteSolveLinkUrl(linkId), {
@@ -1905,14 +1905,14 @@ export const getDeleteSolveLinkMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof deleteSolveLink>>,
     TError,
-    { linkId: number },
+    { linkId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof deleteSolveLink>>,
   TError,
-  { linkId: number },
+  { linkId: string },
   TContext
 > => {
   const mutationKey = ["deleteSolveLink"];
@@ -1926,7 +1926,7 @@ export const getDeleteSolveLinkMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof deleteSolveLink>>,
-    { linkId: number }
+    { linkId: string }
   > = (props) => {
     const { linkId } = props ?? {};
 
@@ -1952,14 +1952,14 @@ export const useDeleteSolveLink = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof deleteSolveLink>>,
     TError,
-    { linkId: number },
+    { linkId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof deleteSolveLink>>,
   TError,
-  { linkId: number },
+  { linkId: string },
   TContext
 > => {
   return useMutation(getDeleteSolveLinkMutationOptions(options));
@@ -2212,12 +2212,12 @@ export function useGetFeaturedAnime<
 /**
  * @summary Get anime details
  */
-export const getGetAnimeUrl = (animeId: number) => {
+export const getGetAnimeUrl = (animeId: string) => {
   return `/api/anime/${animeId}`;
 };
 
 export const getAnime = async (
-  animeId: number,
+  animeId: string,
   options?: RequestInit,
 ): Promise<AnimeDetail> => {
   return customFetch<AnimeDetail>(getGetAnimeUrl(animeId), {
@@ -2226,7 +2226,7 @@ export const getAnime = async (
   });
 };
 
-export const getGetAnimeQueryKey = (animeId: number) => {
+export const getGetAnimeQueryKey = (animeId: string) => {
   return [`/api/anime/${animeId}`] as const;
 };
 
@@ -2234,7 +2234,7 @@ export const getGetAnimeQueryOptions = <
   TData = Awaited<ReturnType<typeof getAnime>>,
   TError = ErrorType<unknown>,
 >(
-  animeId: number,
+  animeId: string,
   options?: {
     query?: UseQueryOptions<
       Awaited<ReturnType<typeof getAnime>>,
@@ -2275,7 +2275,7 @@ export function useGetAnime<
   TData = Awaited<ReturnType<typeof getAnime>>,
   TError = ErrorType<unknown>,
 >(
-  animeId: number,
+  animeId: string,
   options?: {
     query?: UseQueryOptions<
       Awaited<ReturnType<typeof getAnime>>,
@@ -2297,13 +2297,13 @@ export function useGetAnime<
 /**
  * @summary Get temporary encrypted stream token for an episode
  */
-export const getGetStreamTokenUrl = (animeId: number, episodeId: number) => {
+export const getGetStreamTokenUrl = (animeId: string, episodeId: string) => {
   return `/api/anime/${animeId}/episodes/${episodeId}/stream`;
 };
 
 export const getStreamToken = async (
-  animeId: number,
-  episodeId: number,
+  animeId: string,
+  episodeId: string,
   options?: RequestInit,
 ): Promise<StreamToken> => {
   return customFetch<StreamToken>(getGetStreamTokenUrl(animeId, episodeId), {
@@ -2313,8 +2313,8 @@ export const getStreamToken = async (
 };
 
 export const getGetStreamTokenQueryKey = (
-  animeId: number,
-  episodeId: number,
+  animeId: string,
+  episodeId: string,
 ) => {
   return [`/api/anime/${animeId}/episodes/${episodeId}/stream`] as const;
 };
@@ -2323,8 +2323,8 @@ export const getGetStreamTokenQueryOptions = <
   TData = Awaited<ReturnType<typeof getStreamToken>>,
   TError = ErrorType<ErrorResponse>,
 >(
-  animeId: number,
-  episodeId: number,
+  animeId: string,
+  episodeId: string,
   options?: {
     query?: UseQueryOptions<
       Awaited<ReturnType<typeof getStreamToken>>,
@@ -2368,8 +2368,8 @@ export function useGetStreamToken<
   TData = Awaited<ReturnType<typeof getStreamToken>>,
   TError = ErrorType<ErrorResponse>,
 >(
-  animeId: number,
-  episodeId: number,
+  animeId: string,
+  episodeId: string,
   options?: {
     query?: UseQueryOptions<
       Awaited<ReturnType<typeof getStreamToken>>,
@@ -2556,12 +2556,12 @@ export const useAddFavorite = <
 /**
  * @summary Remove from favorites
  */
-export const getRemoveFavoriteUrl = (animeId: number) => {
+export const getRemoveFavoriteUrl = (animeId: string) => {
   return `/api/user/favorites/${animeId}`;
 };
 
 export const removeFavorite = async (
-  animeId: number,
+  animeId: string,
   options?: RequestInit,
 ): Promise<SuccessResponse> => {
   return customFetch<SuccessResponse>(getRemoveFavoriteUrl(animeId), {
@@ -2577,14 +2577,14 @@ export const getRemoveFavoriteMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof removeFavorite>>,
     TError,
-    { animeId: number },
+    { animeId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof removeFavorite>>,
   TError,
-  { animeId: number },
+  { animeId: string },
   TContext
 > => {
   const mutationKey = ["removeFavorite"];
@@ -2598,7 +2598,7 @@ export const getRemoveFavoriteMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof removeFavorite>>,
-    { animeId: number }
+    { animeId: string }
   > = (props) => {
     const { animeId } = props ?? {};
 
@@ -2624,14 +2624,14 @@ export const useRemoveFavorite = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof removeFavorite>>,
     TError,
-    { animeId: number },
+    { animeId: string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof removeFavorite>>,
   TError,
-  { animeId: number },
+  { animeId: string },
   TContext
 > => {
   return useMutation(getRemoveFavoriteMutationOptions(options));

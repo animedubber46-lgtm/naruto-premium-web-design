@@ -1,25 +1,20 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
-import { usersTable, sessionsTable } from "@workspace/db";
-import { eq, ilike, count, desc, or } from "drizzle-orm";
-import {
-  hashPassword,
-  generateRandomUsername,
-  generateRandomPassword,
-} from "../lib/auth.js";
+import { User } from "../models/User.js";
+import { Session } from "../models/Session.js";
+import { hashPassword, generateRandomUsername, generateRandomPassword } from "../lib/auth.js";
 import { requireAuth, requireOwner, type AuthRequest } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-function mapUser(u: typeof usersTable.$inferSelect, extra?: { generatedPassword?: string }) {
+function mapUser(u: any, extra?: { generatedPassword?: string }) {
   return {
-    id: u.id,
+    id: u._id.toString(),
     username: u.username,
     plainPassword: u.plainPassword ?? null,
     isActive: u.isActive,
-    premiumExpiresAt: u.premiumExpiresAt?.toISOString() ?? null,
+    premiumExpiresAt: u.premiumExpiresAt ? new Date(u.premiumExpiresAt).toISOString() : null,
     deviceId: u.deviceId ?? null,
-    lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
+    lastLoginAt: u.lastLoginAt ? new Date(u.lastLoginAt).toISOString() : null,
     lastLoginIp: u.lastLoginIp ?? null,
     createdAt: u.createdAt.toISOString(),
     ...(extra ?? {}),
@@ -32,35 +27,18 @@ router.get("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
     const page = parseInt(req.query["page"] as string) || 1;
     const limit = parseInt(req.query["limit"] as string) || 20;
     const search = (req.query["search"] as string) || "";
-    const offset = (page - 1) * limit;
+    const skip = (page - 1) * limit;
 
-    const [totalResult] = await db.select({ count: count() }).from(usersTable).where(eq(usersTable.role, "user"));
+    const filter = search
+      ? { username: { $regex: search, $options: "i" } }
+      : { role: "user" as const };
 
-    let users;
-    if (search) {
-      users = await db
-        .select()
-        .from(usersTable)
-        .where(ilike(usersTable.username, `%${search}%`))
-        .orderBy(desc(usersTable.createdAt))
-        .limit(limit)
-        .offset(offset);
-    } else {
-      users = await db
-        .select()
-        .from(usersTable)
-        .where(eq(usersTable.role, "user"))
-        .orderBy(desc(usersTable.createdAt))
-        .limit(limit)
-        .offset(offset);
-    }
+    const [users, total] = await Promise.all([
+      User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      User.countDocuments({ role: "user" }),
+    ]);
 
-    res.json({
-      users: users.map((u) => mapUser(u)),
-      total: Number(totalResult.count),
-      page,
-      limit,
-    });
+    res.json({ users: users.map((u: any) => mapUser(u)), total, page, limit });
   } catch (err) {
     req.log.error({ err }, "listUsers error");
     res.status(500).json({ error: "Internal server error" });
@@ -79,10 +57,14 @@ router.post("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
     const passwordHash = await hashPassword(password);
     const premiumExpiresAt = new Date(Date.now() + premiumDays * 24 * 60 * 60 * 1000);
 
-    const [user] = await db
-      .insert(usersTable)
-      .values({ username, passwordHash, plainPassword: password, role: "user", premiumExpiresAt, isActive: true })
-      .returning();
+    const user = await User.create({
+      username,
+      passwordHash,
+      plainPassword: password,
+      role: "user",
+      premiumExpiresAt,
+      isActive: true,
+    });
 
     res.status(201).json(mapUser(user));
   } catch (err) {
@@ -104,10 +86,14 @@ router.post("/generate", requireAuth, requireOwner, async (req: AuthRequest, res
     const passwordHash = await hashPassword(password);
     const premiumExpiresAt = new Date(Date.now() + premiumDays * 24 * 60 * 60 * 1000);
 
-    const [user] = await db
-      .insert(usersTable)
-      .values({ username, passwordHash, plainPassword: password, role: "user", premiumExpiresAt, isActive: true })
-      .returning();
+    const user = await User.create({
+      username,
+      passwordHash,
+      plainPassword: password,
+      role: "user",
+      premiumExpiresAt,
+      isActive: true,
+    });
 
     res.status(201).json(mapUser(user, { generatedPassword: password }));
   } catch (err) {
@@ -119,8 +105,8 @@ router.post("/generate", requireAuth, requireOwner, async (req: AuthRequest, res
 // GET /api/admin/users/:userId
 router.get("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"] as string);
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+    const userId = req.params["userId"] as string;
+    const user = await User.findById(userId).lean();
 
     if (!user) {
       res.status(404).json({ error: "User not found" });
@@ -137,7 +123,7 @@ router.get("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) 
 // PATCH /api/admin/users/:userId
 router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"] as string);
+    const userId = req.params["userId"] as string;
     const { isActive, premiumDays, premiumExpiresAt, password } = req.body as {
       isActive?: boolean | null;
       premiumDays?: number | null;
@@ -145,29 +131,27 @@ router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res
       password?: string | null;
     };
 
-    const updates: Partial<typeof usersTable.$inferInsert> = { updatedAt: new Date() };
+    const updates: Record<string, unknown> = {};
 
-    if (isActive !== null && isActive !== undefined) updates.isActive = isActive;
+    if (isActive != null) updates["isActive"] = isActive;
     if (password) {
-      updates.passwordHash = await hashPassword(password);
-      updates.plainPassword = password;
-    }
-    // premiumExpiresAt takes priority (direct date set); premiumDays extends from now/current expiry
-    if (premiumExpiresAt !== undefined && premiumExpiresAt !== null) {
-      updates.premiumExpiresAt = new Date(premiumExpiresAt);
-    } else if (premiumDays) {
-      const [existing] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
-      const base = existing?.premiumExpiresAt && new Date(existing.premiumExpiresAt) > new Date()
-        ? new Date(existing.premiumExpiresAt)
-        : new Date();
-      updates.premiumExpiresAt = new Date(base.getTime() + premiumDays * 24 * 60 * 60 * 1000);
+      updates["passwordHash"] = await hashPassword(password);
+      updates["plainPassword"] = password;
     }
 
-    const [updated] = await db
-      .update(usersTable)
-      .set(updates)
-      .where(eq(usersTable.id, userId))
-      .returning();
+    // premiumExpiresAt takes priority; premiumDays extends from now/current expiry
+    if (premiumExpiresAt != null) {
+      updates["premiumExpiresAt"] = new Date(premiumExpiresAt);
+    } else if (premiumDays) {
+      const existing = await User.findById(userId).lean();
+      const base =
+        existing && (existing as any).premiumExpiresAt && new Date((existing as any).premiumExpiresAt) > new Date()
+          ? new Date((existing as any).premiumExpiresAt)
+          : new Date();
+      updates["premiumExpiresAt"] = new Date(base.getTime() + premiumDays * 24 * 60 * 60 * 1000);
+    }
+
+    const updated = await User.findByIdAndUpdate(userId, { $set: updates }, { new: true });
 
     if (!updated) {
       res.status(404).json({ error: "User not found" });
@@ -184,8 +168,8 @@ router.patch("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res
 // DELETE /api/admin/users/:userId
 router.delete("/:userId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"] as string);
-    await db.delete(usersTable).where(eq(usersTable.id, userId));
+    const userId = req.params["userId"] as string;
+    await User.findByIdAndDelete(userId);
     res.json({ success: true, message: "User deleted" });
   } catch (err) {
     req.log.error({ err }, "deleteUser error");
@@ -196,11 +180,8 @@ router.delete("/:userId", requireAuth, requireOwner, async (req: AuthRequest, re
 // POST /api/admin/users/:userId/reset-device
 router.post("/:userId/reset-device", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"] as string);
-    await db
-      .update(usersTable)
-      .set({ deviceId: null, updatedAt: new Date() })
-      .where(eq(usersTable.id, userId));
+    const userId = req.params["userId"] as string;
+    await User.findByIdAndUpdate(userId, { $set: { deviceId: null } });
     res.json({ success: true, message: "Device lock reset" });
   } catch (err) {
     req.log.error({ err }, "resetUserDevice error");
@@ -211,23 +192,18 @@ router.post("/:userId/reset-device", requireAuth, requireOwner, async (req: Auth
 // GET /api/admin/users/:userId/sessions
 router.get("/:userId/sessions", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const userId = parseInt(req.params["userId"] as string);
-    const sessions = await db
-      .select()
-      .from(sessionsTable)
-      .where(eq(sessionsTable.userId, userId))
-      .orderBy(desc(sessionsTable.createdAt))
-      .limit(50);
+    const userId = req.params["userId"] as string;
+    const sessions = await Session.find({ userId }).sort({ createdAt: -1 }).limit(50).lean();
 
     res.json(
-      sessions.map((s) => ({
-        id: s.id,
-        userId: s.userId,
+      sessions.map((s: any) => ({
+        id: s._id.toString(),
+        userId: s.userId.toString(),
         deviceId: s.deviceId,
         ipAddress: s.ipAddress ?? null,
         userAgent: s.userAgent ?? null,
         createdAt: s.createdAt.toISOString(),
-        expiresAt: s.expiresAt?.toISOString() ?? null,
+        expiresAt: s.expiresAt ? new Date(s.expiresAt).toISOString() : null,
       }))
     );
   } catch (err) {

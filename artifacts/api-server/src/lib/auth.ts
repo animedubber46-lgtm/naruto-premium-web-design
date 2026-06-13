@@ -1,11 +1,11 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
-const JWT_SECRET = process.env.JWT_SECRET ?? "anime-premium-secret-change-in-production";
+const JWT_SECRET = process.env["JWT_SECRET"] ?? "anime-premium-secret-change-in-production";
 const JWT_EXPIRES_IN = "7d";
 
 export interface TokenPayload {
-  userId: number;
+  userId: string;
   username: string;
   role: string;
 }
@@ -44,17 +44,7 @@ export function generateRandomPassword(length = 12): string {
   return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
 }
 
-export function encryptVideoUrl(url: string): string {
-  // Simple XOR obfuscation — not production-grade but prevents casual inspection
-  const key = "AIWW_KEY_2025";
-  let result = "";
-  for (let i = 0; i < url.length; i++) {
-    result += String.fromCharCode(url.charCodeAt(i) ^ key.charCodeAt(i % key.length));
-  }
-  return Buffer.from(result).toString("base64");
-}
-
-export function generateStreamToken(animeId: number, episodeId: number, userId: number): string {
+export function generateStreamToken(animeId: string, episodeId: string, userId: string): string {
   const payload = { animeId, episodeId, userId, type: "stream" };
   return jwt.sign(payload, JWT_SECRET, { expiresIn: "30m" });
 }

@@ -1,7 +1,6 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
-import { animeTable, episodesTable } from "@workspace/db";
-import { eq, count } from "drizzle-orm";
+import { Anime } from "../models/Anime.js";
+import { Episode } from "../models/Episode.js";
 import { requireAuth, requireOwner, type AuthRequest } from "../middlewares/authMiddleware.js";
 
 const router = Router();
@@ -11,21 +10,18 @@ router.post("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
     const { title, description, coverImage, genres, releaseYear, status, isFeatured } = req.body;
 
-    const [anime] = await db
-      .insert(animeTable)
-      .values({
-        title,
-        description: description ?? null,
-        coverImage: coverImage ?? null,
-        genres: genres ?? [],
-        releaseYear: releaseYear ?? null,
-        status: status ?? "ongoing",
-        isFeatured: isFeatured ?? false,
-      })
-      .returning();
+    const anime = await Anime.create({
+      title,
+      description: description ?? null,
+      coverImage: coverImage ?? null,
+      genres: genres ?? [],
+      releaseYear: releaseYear ?? null,
+      status: status ?? "ongoing",
+      isFeatured: isFeatured ?? false,
+    });
 
     res.status(201).json({
-      id: anime.id,
+      id: anime._id.toString(),
       title: anime.title,
       description: anime.description ?? null,
       coverImage: anime.coverImage ?? null,
@@ -45,44 +41,36 @@ router.post("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
 // PATCH /api/admin/anime/:animeId
 router.patch("/:animeId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const animeId = parseInt(req.params["animeId"] as string);
-    const updates: Partial<typeof animeTable.$inferInsert> = { updatedAt: new Date() };
-
+    const animeId = req.params["animeId"] as string;
     const { title, description, coverImage, genres, releaseYear, status, isFeatured } = req.body;
 
-    if (title !== undefined) updates.title = title;
-    if (description !== undefined) updates.description = description;
-    if (coverImage !== undefined) updates.coverImage = coverImage;
-    if (genres !== undefined) updates.genres = genres;
-    if (releaseYear !== undefined) updates.releaseYear = releaseYear;
-    if (status !== undefined) updates.status = status;
-    if (isFeatured !== undefined) updates.isFeatured = isFeatured;
+    const updates: Record<string, unknown> = {};
+    if (title !== undefined) updates["title"] = title;
+    if (description !== undefined) updates["description"] = description;
+    if (coverImage !== undefined) updates["coverImage"] = coverImage;
+    if (genres !== undefined) updates["genres"] = genres;
+    if (releaseYear !== undefined) updates["releaseYear"] = releaseYear;
+    if (status !== undefined) updates["status"] = status;
+    if (isFeatured !== undefined) updates["isFeatured"] = isFeatured;
 
-    const [anime] = await db
-      .update(animeTable)
-      .set(updates)
-      .where(eq(animeTable.id, animeId))
-      .returning();
+    const anime = await Anime.findByIdAndUpdate(animeId, { $set: updates }, { new: true });
 
     if (!anime) {
       res.status(404).json({ error: "Anime not found" });
       return;
     }
 
-    const [epCount] = await db
-      .select({ count: count() })
-      .from(episodesTable)
-      .where(eq(episodesTable.animeId, animeId));
+    const episodeCount = await Episode.countDocuments({ animeId: anime._id });
 
     res.json({
-      id: anime.id,
+      id: anime._id.toString(),
       title: anime.title,
       description: anime.description ?? null,
       coverImage: anime.coverImage ?? null,
       genres: anime.genres,
       releaseYear: anime.releaseYear ?? null,
       status: anime.status,
-      episodeCount: Number(epCount.count),
+      episodeCount,
       createdAt: anime.createdAt.toISOString(),
       isFeatured: anime.isFeatured,
     });
@@ -95,9 +83,9 @@ router.patch("/:animeId", requireAuth, requireOwner, async (req: AuthRequest, re
 // DELETE /api/admin/anime/:animeId
 router.delete("/:animeId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const animeId = parseInt(req.params["animeId"] as string);
-    await db.delete(episodesTable).where(eq(episodesTable.animeId, animeId));
-    await db.delete(animeTable).where(eq(animeTable.id, animeId));
+    const animeId = req.params["animeId"] as string;
+    await Episode.deleteMany({ animeId });
+    await Anime.findByIdAndDelete(animeId);
     res.json({ success: true, message: "Anime deleted" });
   } catch (err) {
     req.log.error({ err }, "deleteAnime error");
@@ -108,20 +96,17 @@ router.delete("/:animeId", requireAuth, requireOwner, async (req: AuthRequest, r
 // POST /api/admin/anime/:animeId/episodes
 router.post("/:animeId/episodes", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const animeId = parseInt(req.params["animeId"] as string);
+    const animeId = req.params["animeId"] as string;
     const { episodeNumber, title, videoUrl } = req.body;
 
-    const [episode] = await db
-      .insert(episodesTable)
-      .values({ animeId, episodeNumber, title, videoUrl })
-      .returning();
+    const episode = await Episode.create({ animeId, episodeNumber, title, videoUrl });
 
-    // Bump anime updatedAt so it surfaces in "Recently Added" on the home page
-    await db.update(animeTable).set({ updatedAt: new Date() }).where(eq(animeTable.id, animeId));
+    // Bump anime updatedAt so it surfaces in "Recently Added"
+    await Anime.findByIdAndUpdate(animeId, { $set: { updatedAt: new Date() } });
 
     res.status(201).json({
-      id: episode.id,
-      animeId: episode.animeId,
+      id: episode._id.toString(),
+      animeId: episode.animeId.toString(),
       episodeNumber: episode.episodeNumber,
       title: episode.title,
       createdAt: episode.createdAt.toISOString(),
@@ -135,19 +120,15 @@ router.post("/:animeId/episodes", requireAuth, requireOwner, async (req: AuthReq
 // PATCH /api/admin/anime/:animeId/episodes/:episodeId
 router.patch("/:animeId/episodes/:episodeId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const episodeId = parseInt(req.params["episodeId"] as string);
-    const updates: Partial<typeof episodesTable.$inferInsert> = { updatedAt: new Date() };
-
+    const episodeId = req.params["episodeId"] as string;
     const { episodeNumber, title, videoUrl } = req.body;
-    if (episodeNumber !== null && episodeNumber !== undefined) updates.episodeNumber = episodeNumber;
-    if (title !== null && title !== undefined) updates.title = title;
-    if (videoUrl !== null && videoUrl !== undefined) updates.videoUrl = videoUrl;
 
-    const [episode] = await db
-      .update(episodesTable)
-      .set(updates)
-      .where(eq(episodesTable.id, episodeId))
-      .returning();
+    const updates: Record<string, unknown> = {};
+    if (episodeNumber != null) updates["episodeNumber"] = episodeNumber;
+    if (title != null) updates["title"] = title;
+    if (videoUrl != null) updates["videoUrl"] = videoUrl;
+
+    const episode = await Episode.findByIdAndUpdate(episodeId, { $set: updates }, { new: true });
 
     if (!episode) {
       res.status(404).json({ error: "Episode not found" });
@@ -155,8 +136,8 @@ router.patch("/:animeId/episodes/:episodeId", requireAuth, requireOwner, async (
     }
 
     res.json({
-      id: episode.id,
-      animeId: episode.animeId,
+      id: episode._id.toString(),
+      animeId: episode.animeId.toString(),
       episodeNumber: episode.episodeNumber,
       title: episode.title,
       createdAt: episode.createdAt.toISOString(),
@@ -170,8 +151,8 @@ router.patch("/:animeId/episodes/:episodeId", requireAuth, requireOwner, async (
 // DELETE /api/admin/anime/:animeId/episodes/:episodeId
 router.delete("/:animeId/episodes/:episodeId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const episodeId = parseInt(req.params["episodeId"] as string);
-    await db.delete(episodesTable).where(eq(episodesTable.id, episodeId));
+    const episodeId = req.params["episodeId"] as string;
+    await Episode.findByIdAndDelete(episodeId);
     res.json({ success: true, message: "Episode deleted" });
   } catch (err) {
     req.log.error({ err }, "deleteEpisode error");

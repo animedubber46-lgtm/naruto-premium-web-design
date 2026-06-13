@@ -6,8 +6,8 @@
  */
 
 export interface Session {
-  id: number;
-  userId: number;
+  id: string;
+  userId: string;
   deviceId: string;
   /** @nullable */
   ipAddress?: string | null;

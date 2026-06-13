@@ -1,23 +1,10 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
-import { solveLinksTable } from "@workspace/db";
-import { desc } from "drizzle-orm";
+import { SolveLink } from "../models/SolveLink.js";
 import { requireAuth, type AuthRequest } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-// Simple IP-based geolocation check (no external dependency needed)
-function isIndianIP(ip: string): boolean {
-  // In production, use a proper geo-IP service
-  // For now, check common Indian ISP IP ranges or use the header
-  const forwardedFor = ip;
-  // This is a placeholder — actual geo-IP detection requires a library or API
-  // We'll rely on Cloudflare's CF-IPCountry header in production
-  return false; // Default: allow (non-India)
-}
-
 function getClientCountry(req: AuthRequest): string | null {
-  // Check Cloudflare / CDN headers first
   return (
     (req.headers["cf-ipcountry"] as string) ||
     (req.headers["x-country-code"] as string) ||
@@ -25,14 +12,12 @@ function getClientCountry(req: AuthRequest): string | null {
   );
 }
 
-// GET /api/solve-links (public, geo-gated)
+// GET /api/solve-links (auth-required, geo-gated)
 router.get("/", requireAuth, async (req: AuthRequest, res) => {
   try {
     const country = getClientCountry(req);
-    const clientIp = req.ip ?? "";
 
-    // Block Indian users
-    if (country === "IN" || isIndianIP(clientIp)) {
+    if (country === "IN") {
       res.status(403).json({
         error: "Solve Link is not available in your region.",
         message: "This feature is not available in India.",
@@ -40,10 +25,10 @@ router.get("/", requireAuth, async (req: AuthRequest, res) => {
       return;
     }
 
-    const links = await db.select().from(solveLinksTable).orderBy(desc(solveLinksTable.createdAt));
+    const links = await SolveLink.find().sort({ createdAt: -1 }).lean();
     res.json(
-      links.map((l) => ({
-        id: l.id,
+      links.map((l: any) => ({
+        id: l._id.toString(),
         title: l.title,
         description: l.description ?? null,
         imageUrl: l.imageUrl ?? null,

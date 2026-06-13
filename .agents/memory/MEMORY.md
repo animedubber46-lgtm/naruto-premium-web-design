@@ -1,0 +1,1 @@
+- [MongoDB migration](mongodb-migration.md) — fully migrated from PostgreSQL/Drizzle to MongoDB/Mongoose; IDs are now strings (ObjectId) throughout the stack.

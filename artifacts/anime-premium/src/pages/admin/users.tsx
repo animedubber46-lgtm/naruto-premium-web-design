@@ -70,7 +70,7 @@ export default function AdminUsersPage() {
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [detailUser, setDetailUser] = useState<User | null>(null);
-  const [sessionsOpen, setSessionsOpen] = useState<number | null>(null);
+  const [sessionsOpen, setSessionsOpen] = useState<string | null>(null);
   const [premiumEditUser, setPremiumEditUser] = useState<User | null>(null);
   const [premiumEditMode, setPremiumEditMode] = useState<"days" | "date">("days");
   const [premiumEditDays, setPremiumEditDays] = useState("30");

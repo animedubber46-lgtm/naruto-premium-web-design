@@ -43,7 +43,7 @@ export default function BrowsePage() {
     setPage(1);
   };
 
-  const handleFavorite = (animeId: number) => {
+  const handleFavorite = (animeId: string) => {
     if (favIds.has(animeId)) {
       removeFav.mutate({ animeId });
     } else {

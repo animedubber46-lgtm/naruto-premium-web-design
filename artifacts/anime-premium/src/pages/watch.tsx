@@ -173,8 +173,8 @@ function FloatingWatermarks({ label }: { label: string }) {
 
 export default function WatchPage() {
   const params = useParams<{ animeId: string; episodeId: string }>();
-  const animeId = parseInt(params.animeId || "0");
-  const episodeId = parseInt(params.episodeId || "0");
+  const animeId = params.animeId || "";
+  const episodeId = params.episodeId || "";
   const [, setLocation] = useLocation();
   const playerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);

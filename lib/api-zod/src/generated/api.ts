@@ -26,7 +26,7 @@ export const LoginResponse = zod.object({
   token: zod.string(),
   role: zod.enum(["owner", "user"]),
   user: zod.object({
-    id: zod.number(),
+    id: zod.string(),
     username: zod.string(),
     role: zod.enum(["owner", "user"]),
     premiumExpiresAt: zod.string().nullish(),
@@ -46,7 +46,7 @@ export const LogoutResponse = zod.object({
  * @summary Get current user info
  */
 export const GetMeResponse = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   username: zod.string(),
   role: zod.enum(["owner", "user"]),
   premiumExpiresAt: zod.string().nullish(),
@@ -63,7 +63,7 @@ export const GetAdminStatsResponse = zod.object({
   activeSessions: zod.number(),
   recentlyAdded: zod.array(
     zod.object({
-      id: zod.number(),
+      id: zod.string(),
       title: zod.string(),
       description: zod.string().nullish(),
       coverImage: zod.string().nullable(),
@@ -89,7 +89,7 @@ export const ListUsersQueryParams = zod.object({
 export const ListUsersResponse = zod.object({
   users: zod.array(
     zod.object({
-      id: zod.number(),
+      id: zod.string(),
       username: zod.string(),
       plainPassword: zod
         .string()
@@ -129,11 +129,11 @@ export const GenerateUserBody = zod.object({
  * @summary Get a single user
  */
 export const GetUserParams = zod.object({
-  userId: zod.coerce.number(),
+  userId: zod.coerce.string(),
 });
 
 export const GetUserResponse = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   username: zod.string(),
   plainPassword: zod
     .string()
@@ -151,7 +151,7 @@ export const GetUserResponse = zod.object({
  * @summary Update user (enable/disable, extend premium)
  */
 export const UpdateUserParams = zod.object({
-  userId: zod.coerce.number(),
+  userId: zod.coerce.string(),
 });
 
 export const UpdateUserBody = zod.object({
@@ -162,7 +162,7 @@ export const UpdateUserBody = zod.object({
 });
 
 export const UpdateUserResponse = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   username: zod.string(),
   plainPassword: zod
     .string()
@@ -180,7 +180,7 @@ export const UpdateUserResponse = zod.object({
  * @summary Delete a user
  */
 export const DeleteUserParams = zod.object({
-  userId: zod.coerce.number(),
+  userId: zod.coerce.string(),
 });
 
 export const DeleteUserResponse = zod.object({
@@ -192,7 +192,7 @@ export const DeleteUserResponse = zod.object({
  * @summary Reset device lock for a user
  */
 export const ResetUserDeviceParams = zod.object({
-  userId: zod.coerce.number(),
+  userId: zod.coerce.string(),
 });
 
 export const ResetUserDeviceResponse = zod.object({
@@ -204,12 +204,12 @@ export const ResetUserDeviceResponse = zod.object({
  * @summary Get login history for a user
  */
 export const GetUserSessionsParams = zod.object({
-  userId: zod.coerce.number(),
+  userId: zod.coerce.string(),
 });
 
 export const GetUserSessionsResponseItem = zod.object({
-  id: zod.number(),
-  userId: zod.number(),
+  id: zod.string(),
+  userId: zod.string(),
   deviceId: zod.string(),
   ipAddress: zod.string().nullish(),
   userAgent: zod.string().nullish(),
@@ -235,7 +235,7 @@ export const CreateAnimeBody = zod.object({
  * @summary Update anime details
  */
 export const UpdateAnimeParams = zod.object({
-  animeId: zod.coerce.number(),
+  animeId: zod.coerce.string(),
 });
 
 export const UpdateAnimeBody = zod.object({
@@ -249,7 +249,7 @@ export const UpdateAnimeBody = zod.object({
 });
 
 export const UpdateAnimeResponse = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   title: zod.string(),
   description: zod.string().nullish(),
   coverImage: zod.string().nullable(),
@@ -265,7 +265,7 @@ export const UpdateAnimeResponse = zod.object({
  * @summary Delete anime
  */
 export const DeleteAnimeParams = zod.object({
-  animeId: zod.coerce.number(),
+  animeId: zod.coerce.string(),
 });
 
 export const DeleteAnimeResponse = zod.object({
@@ -277,7 +277,7 @@ export const DeleteAnimeResponse = zod.object({
  * @summary Add an episode to an anime
  */
 export const AddEpisodeParams = zod.object({
-  animeId: zod.coerce.number(),
+  animeId: zod.coerce.string(),
 });
 
 export const AddEpisodeBody = zod.object({
@@ -290,8 +290,8 @@ export const AddEpisodeBody = zod.object({
  * @summary Update episode
  */
 export const UpdateEpisodeParams = zod.object({
-  animeId: zod.coerce.number(),
-  episodeId: zod.coerce.number(),
+  animeId: zod.coerce.string(),
+  episodeId: zod.coerce.string(),
 });
 
 export const UpdateEpisodeBody = zod.object({
@@ -301,8 +301,8 @@ export const UpdateEpisodeBody = zod.object({
 });
 
 export const UpdateEpisodeResponse = zod.object({
-  id: zod.number(),
-  animeId: zod.number(),
+  id: zod.string(),
+  animeId: zod.string(),
   episodeNumber: zod.number(),
   title: zod.string(),
   videoUrl: zod.string().nullish(),
@@ -313,8 +313,8 @@ export const UpdateEpisodeResponse = zod.object({
  * @summary Delete episode
  */
 export const DeleteEpisodeParams = zod.object({
-  animeId: zod.coerce.number(),
-  episodeId: zod.coerce.number(),
+  animeId: zod.coerce.string(),
+  episodeId: zod.coerce.string(),
 });
 
 export const DeleteEpisodeResponse = zod.object({
@@ -326,7 +326,7 @@ export const DeleteEpisodeResponse = zod.object({
  * @summary List solve link posts
  */
 export const ListSolveLinksResponseItem = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   title: zod.string(),
   description: zod.string().nullish(),
   imageUrl: zod.string().nullish(),
@@ -349,7 +349,7 @@ export const CreateSolveLinkBody = zod.object({
  * @summary Update a solve link post
  */
 export const UpdateSolveLinkParams = zod.object({
-  linkId: zod.coerce.number(),
+  linkId: zod.coerce.string(),
 });
 
 export const UpdateSolveLinkBody = zod.object({
@@ -360,7 +360,7 @@ export const UpdateSolveLinkBody = zod.object({
 });
 
 export const UpdateSolveLinkResponse = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   title: zod.string(),
   description: zod.string().nullish(),
   imageUrl: zod.string().nullish(),
@@ -372,7 +372,7 @@ export const UpdateSolveLinkResponse = zod.object({
  * @summary Delete a solve link post
  */
 export const DeleteSolveLinkParams = zod.object({
-  linkId: zod.coerce.number(),
+  linkId: zod.coerce.string(),
 });
 
 export const DeleteSolveLinkResponse = zod.object({
@@ -394,7 +394,7 @@ export const ListAnimeQueryParams = zod.object({
 export const ListAnimeResponse = zod.object({
   anime: zod.array(
     zod.object({
-      id: zod.number(),
+      id: zod.string(),
       title: zod.string(),
       description: zod.string().nullish(),
       coverImage: zod.string().nullable(),
@@ -415,7 +415,7 @@ export const ListAnimeResponse = zod.object({
  * @summary Recently added anime
  */
 export const GetRecentAnimeResponseItem = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   title: zod.string(),
   description: zod.string().nullish(),
   coverImage: zod.string().nullable(),
@@ -432,7 +432,7 @@ export const GetRecentAnimeResponse = zod.array(GetRecentAnimeResponseItem);
  * @summary Featured/banner anime for carousel
  */
 export const GetFeaturedAnimeResponseItem = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   title: zod.string(),
   description: zod.string().nullish(),
   coverImage: zod.string().nullable(),
@@ -449,11 +449,11 @@ export const GetFeaturedAnimeResponse = zod.array(GetFeaturedAnimeResponseItem);
  * @summary Get anime details
  */
 export const GetAnimeParams = zod.object({
-  animeId: zod.coerce.number(),
+  animeId: zod.coerce.string(),
 });
 
 export const GetAnimeResponse = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   title: zod.string(),
   description: zod.string().nullish(),
   coverImage: zod.string().nullable(),
@@ -465,8 +465,8 @@ export const GetAnimeResponse = zod.object({
   isFeatured: zod.boolean().optional(),
   episodes: zod.array(
     zod.object({
-      id: zod.number(),
-      animeId: zod.number(),
+      id: zod.string(),
+      animeId: zod.string(),
       episodeNumber: zod.number(),
       title: zod.string(),
       videoUrl: zod.string().nullish(),
@@ -479,8 +479,8 @@ export const GetAnimeResponse = zod.object({
  * @summary Get temporary encrypted stream token for an episode
  */
 export const GetStreamTokenParams = zod.object({
-  animeId: zod.coerce.number(),
-  episodeId: zod.coerce.number(),
+  animeId: zod.coerce.string(),
+  episodeId: zod.coerce.string(),
 });
 
 export const GetStreamTokenResponse = zod.object({
@@ -493,7 +493,7 @@ export const GetStreamTokenResponse = zod.object({
  * @summary Get user favorites
  */
 export const ListFavoritesResponseItem = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   title: zod.string(),
   description: zod.string().nullish(),
   coverImage: zod.string().nullable(),
@@ -510,14 +510,14 @@ export const ListFavoritesResponse = zod.array(ListFavoritesResponseItem);
  * @summary Add to favorites
  */
 export const AddFavoriteBody = zod.object({
-  animeId: zod.number(),
+  animeId: zod.string(),
 });
 
 /**
  * @summary Remove from favorites
  */
 export const RemoveFavoriteParams = zod.object({
-  animeId: zod.coerce.number(),
+  animeId: zod.coerce.string(),
 });
 
 export const RemoveFavoriteResponse = zod.object({
@@ -529,8 +529,8 @@ export const RemoveFavoriteResponse = zod.object({
  * @summary Continue watching progress
  */
 export const GetContinueWatchingResponseItem = zod.object({
-  animeId: zod.number(),
-  episodeId: zod.number(),
+  animeId: zod.string(),
+  episodeId: zod.string(),
   animeTitle: zod.string().optional(),
   episodeNumber: zod.number().optional(),
   animeCover: zod.string().nullish(),
@@ -545,8 +545,8 @@ export const GetContinueWatchingResponse = zod.array(
  * @summary Save watch progress
  */
 export const SaveWatchProgressBody = zod.object({
-  animeId: zod.number(),
-  episodeId: zod.number(),
+  animeId: zod.string(),
+  episodeId: zod.string(),
   progressSeconds: zod.number(),
 });
 
@@ -559,7 +559,7 @@ export const SaveWatchProgressResponse = zod.object({
  * @summary Get solve link posts (non-India only, geo-checked server-side)
  */
 export const GetSolveLinksResponseItem = zod.object({
-  id: zod.number(),
+  id: zod.string(),
   title: zod.string(),
   description: zod.string().nullish(),
   imageUrl: zod.string().nullish(),

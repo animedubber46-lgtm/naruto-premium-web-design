@@ -6,5 +6,5 @@
  */
 
 export interface FavoriteInput {
-  animeId: number;
+  animeId: string;
 }

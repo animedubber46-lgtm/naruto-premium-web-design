@@ -1,7 +1,5 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
-import { solveLinksTable } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
+import { SolveLink } from "../models/SolveLink.js";
 import { requireAuth, requireOwner, type AuthRequest } from "../middlewares/authMiddleware.js";
 
 const router = Router();
@@ -9,10 +7,10 @@ const router = Router();
 // GET /api/admin/solve-links
 router.get("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const links = await db.select().from(solveLinksTable).orderBy(desc(solveLinksTable.createdAt));
+    const links = await SolveLink.find().sort({ createdAt: -1 }).lean();
     res.json(
-      links.map((l) => ({
-        id: l.id,
+      links.map((l: any) => ({
+        id: l._id.toString(),
         title: l.title,
         description: l.description ?? null,
         imageUrl: l.imageUrl ?? null,
@@ -30,13 +28,15 @@ router.get("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
 router.post("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
     const { title, description, imageUrl, shortenerUrl } = req.body;
-    const [link] = await db
-      .insert(solveLinksTable)
-      .values({ title, description: description ?? null, imageUrl: imageUrl ?? null, shortenerUrl })
-      .returning();
+    const link = await SolveLink.create({
+      title,
+      description: description ?? null,
+      imageUrl: imageUrl ?? null,
+      shortenerUrl,
+    });
 
     res.status(201).json({
-      id: link.id,
+      id: link._id.toString(),
       title: link.title,
       description: link.description ?? null,
       imageUrl: link.imageUrl ?? null,
@@ -52,19 +52,16 @@ router.post("/", requireAuth, requireOwner, async (req: AuthRequest, res) => {
 // PATCH /api/admin/solve-links/:linkId
 router.patch("/:linkId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const linkId = parseInt(req.params["linkId"] as string);
-    const updates: Partial<typeof solveLinksTable.$inferInsert> = { updatedAt: new Date() };
+    const linkId = req.params["linkId"] as string;
     const { title, description, imageUrl, shortenerUrl } = req.body;
-    if (title !== null && title !== undefined) updates.title = title;
-    if (description !== null && description !== undefined) updates.description = description;
-    if (imageUrl !== null && imageUrl !== undefined) updates.imageUrl = imageUrl;
-    if (shortenerUrl !== null && shortenerUrl !== undefined) updates.shortenerUrl = shortenerUrl;
 
-    const [link] = await db
-      .update(solveLinksTable)
-      .set(updates)
-      .where(eq(solveLinksTable.id, linkId))
-      .returning();
+    const updates: Record<string, unknown> = {};
+    if (title != null) updates["title"] = title;
+    if (description != null) updates["description"] = description;
+    if (imageUrl != null) updates["imageUrl"] = imageUrl;
+    if (shortenerUrl != null) updates["shortenerUrl"] = shortenerUrl;
+
+    const link = await SolveLink.findByIdAndUpdate(linkId, { $set: updates }, { new: true });
 
     if (!link) {
       res.status(404).json({ error: "Solve link not found" });
@@ -72,7 +69,7 @@ router.patch("/:linkId", requireAuth, requireOwner, async (req: AuthRequest, res
     }
 
     res.json({
-      id: link.id,
+      id: link._id.toString(),
       title: link.title,
       description: link.description ?? null,
       imageUrl: link.imageUrl ?? null,
@@ -88,8 +85,8 @@ router.patch("/:linkId", requireAuth, requireOwner, async (req: AuthRequest, res
 // DELETE /api/admin/solve-links/:linkId
 router.delete("/:linkId", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const linkId = parseInt(req.params["linkId"] as string);
-    await db.delete(solveLinksTable).where(eq(solveLinksTable.id, linkId));
+    const linkId = req.params["linkId"] as string;
+    await SolveLink.findByIdAndDelete(linkId);
     res.json({ success: true, message: "Solve link deleted" });
   } catch (err) {
     req.log.error({ err }, "deleteSolveLink error");

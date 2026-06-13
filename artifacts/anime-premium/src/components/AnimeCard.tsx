@@ -5,7 +5,7 @@ import type { Anime } from "@workspace/api-client-react";
 
 interface AnimeCardProps {
   anime: Anime;
-  onFavorite?: (id: number) => void;
+  onFavorite?: (id: string) => void;
   isFavorited?: boolean;
 }
 

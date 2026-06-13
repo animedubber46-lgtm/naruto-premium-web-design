@@ -6,8 +6,8 @@
  */
 
 export interface WatchProgress {
-  animeId: number;
-  episodeId: number;
+  animeId: string;
+  episodeId: string;
   animeTitle?: string;
   episodeNumber?: number;
   /** @nullable */

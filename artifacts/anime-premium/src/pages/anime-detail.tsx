@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function AnimeDetailPage() {
   const params = useParams<{ id: string }>();
-  const animeId = parseInt(params.id || "0");
+  const animeId = params.id || "";
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();

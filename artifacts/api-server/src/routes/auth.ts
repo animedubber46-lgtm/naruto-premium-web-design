@@ -1,8 +1,7 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
-import { usersTable, sessionsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
-import { comparePassword, signToken, hashPassword } from "../lib/auth.js";
+import { User } from "../models/User.js";
+import { Session } from "../models/Session.js";
+import { comparePassword, signToken } from "../lib/auth.js";
 import { requireAuth, type AuthRequest } from "../middlewares/authMiddleware.js";
 
 const router = Router();
@@ -21,11 +20,7 @@ router.post("/login", async (req, res) => {
       return;
     }
 
-    const [user] = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.username, username))
-      .limit(1);
+    const user = await User.findOne({ username });
 
     if (!user) {
       res.status(401).json({ error: "Invalid credentials" });
@@ -58,35 +53,31 @@ router.post("/login", async (req, res) => {
     }
 
     // Update device lock, last login
-    await db
-      .update(usersTable)
-      .set({
-        deviceId,
-        lastLoginAt: new Date(),
-        lastLoginIp: req.ip,
-        updatedAt: new Date(),
-      })
-      .where(eq(usersTable.id, user.id));
+    user.deviceId = deviceId;
+    user.lastLoginAt = new Date();
+    user.lastLoginIp = req.ip ?? null;
+    await user.save();
 
     // Log session
-    await db.insert(sessionsTable).values({
-      userId: user.id,
+    await Session.create({
+      userId: user._id,
       deviceId,
-      ipAddress: req.ip,
+      ipAddress: req.ip ?? null,
       userAgent: req.headers["user-agent"] ?? null,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 
-    const token = signToken({ userId: user.id, username: user.username, role: user.role });
+    const userId = user._id.toString();
+    const token = signToken({ userId, username: user.username, role: user.role });
 
     res.json({
       token,
       role: user.role,
       user: {
-        id: user.id,
+        id: userId,
         username: user.username,
         role: user.role,
-        premiumExpiresAt: user.premiumExpiresAt?.toISOString() ?? null,
+        premiumExpiresAt: user.premiumExpiresAt ? new Date(user.premiumExpiresAt).toISOString() : null,
         isActive: user.isActive,
       },
     });
@@ -97,18 +88,14 @@ router.post("/login", async (req, res) => {
 });
 
 // POST /api/auth/logout
-router.post("/logout", requireAuth, async (req: AuthRequest, res) => {
+router.post("/logout", requireAuth, async (_req: AuthRequest, res) => {
   res.json({ success: true, message: "Logged out" });
 });
 
 // GET /api/auth/me
 router.get("/me", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const [user] = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.id, req.user!.userId))
-      .limit(1);
+    const user = await User.findById(req.user!.userId);
 
     if (!user) {
       res.status(401).json({ error: "User not found" });
@@ -116,10 +103,10 @@ router.get("/me", requireAuth, async (req: AuthRequest, res) => {
     }
 
     res.json({
-      id: user.id,
+      id: user._id.toString(),
       username: user.username,
       role: user.role,
-      premiumExpiresAt: user.premiumExpiresAt?.toISOString() ?? null,
+      premiumExpiresAt: user.premiumExpiresAt ? new Date(user.premiumExpiresAt).toISOString() : null,
       isActive: user.isActive,
     });
   } catch (err) {

@@ -161,7 +161,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: User
@@ -177,7 +177,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       requestBody:
         required: true
         content:
@@ -199,7 +199,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Deleted
@@ -217,7 +217,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Device lock reset
@@ -235,7 +235,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Sessions
@@ -274,7 +274,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       requestBody:
         required: true
         content:
@@ -296,7 +296,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Deleted
@@ -314,7 +314,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       requestBody:
         required: true
         content:
@@ -338,12 +338,12 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
         - name: episodeId
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       requestBody:
         required: true
         content:
@@ -365,12 +365,12 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
         - name: episodeId
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Deleted
@@ -419,7 +419,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       requestBody:
         required: true
         content:
@@ -441,7 +441,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Deleted
@@ -521,7 +521,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Anime detail
@@ -539,12 +539,12 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
         - name: episodeId
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Encrypted stream token
@@ -599,7 +599,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       responses:
         "200":
           description: Removed
@@ -771,7 +771,7 @@ components:
       required: [id, username, role]
       properties:
         id:
-          type: integer
+          type: string
         username:
           type: string
         role:
@@ -804,7 +804,7 @@ components:
       required: [id, username, isActive, createdAt]
       properties:
         id:
-          type: integer
+          type: string
         username:
           type: string
         plainPassword:
@@ -875,9 +875,9 @@ components:
       required: [id, userId, deviceId, createdAt]
       properties:
         id:
-          type: integer
+          type: string
         userId:
-          type: integer
+          type: string
         deviceId:
           type: string
         ipAddress:
@@ -894,7 +894,7 @@ components:
       required: [id, title, coverImage, status, createdAt]
       properties:
         id:
-          type: integer
+          type: string
         title:
           type: string
         description:
@@ -922,7 +922,7 @@ components:
       required: [id, title, coverImage, status, createdAt, episodes]
       properties:
         id:
-          type: integer
+          type: string
         title:
           type: string
         description:
@@ -1011,9 +1011,9 @@ components:
       required: [id, animeId, episodeNumber, title, createdAt]
       properties:
         id:
-          type: integer
+          type: string
         animeId:
-          type: integer
+          type: string
         episodeNumber:
           type: integer
         title:
@@ -1062,16 +1062,16 @@ components:
       required: [animeId]
       properties:
         animeId:
-          type: integer
+          type: string
 
     WatchProgress:
       type: object
       required: [animeId, episodeId, updatedAt]
       properties:
         animeId:
-          type: integer
+          type: string
         episodeId:
-          type: integer
+          type: string
         animeTitle:
           type: string
         episodeNumber:
@@ -1088,9 +1088,9 @@ components:
       required: [animeId, episodeId, progressSeconds]
       properties:
         animeId:
-          type: integer
+          type: string
         episodeId:
-          type: integer
+          type: string
         progressSeconds:
           type: integer
 
@@ -1099,7 +1099,7 @@ components:
       required: [id, title, shortenerUrl, createdAt]
       properties:
         id:
-          type: integer
+          type: string
         title:
           type: string
         description:

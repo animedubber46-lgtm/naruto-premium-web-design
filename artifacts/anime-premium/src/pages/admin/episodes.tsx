@@ -21,7 +21,7 @@ function isDriveUrl(url: string) {
 
 export default function AdminEpisodesPage() {
   const params = useParams<{ id: string }>();
-  const animeId = parseInt(params.id || "0");
+  const animeId = params.id || "";
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
   const { toast } = useToast();

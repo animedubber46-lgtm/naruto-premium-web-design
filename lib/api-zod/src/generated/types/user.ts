@@ -6,7 +6,7 @@
  */
 
 export interface User {
-  id: number;
+  id: string;
   username: string;
   /**
    * Plain text password stored for admin reference

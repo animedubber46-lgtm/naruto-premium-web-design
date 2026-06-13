@@ -6,8 +6,8 @@
  */
 
 export interface Episode {
-  id: number;
-  animeId: number;
+  id: string;
+  animeId: string;
   episodeNumber: number;
   title: string;
   videoUrl?: string | null;

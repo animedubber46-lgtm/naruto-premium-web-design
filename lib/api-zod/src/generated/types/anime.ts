@@ -7,7 +7,7 @@
 import type { AnimeStatus } from "./animeStatus";
 
 export interface Anime {
-  id: number;
+  id: string;
   title: string;
   /** @nullable */
   description?: string | null;

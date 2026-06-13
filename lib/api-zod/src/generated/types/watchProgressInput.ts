@@ -6,7 +6,7 @@
  */
 
 export interface WatchProgressInput {
-  animeId: number;
-  episodeId: number;
+  animeId: string;
+  episodeId: string;
   progressSeconds: number;
 }

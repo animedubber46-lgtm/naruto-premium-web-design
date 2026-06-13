@@ -7,7 +7,7 @@
 import type { CurrentUserRole } from "./currentUserRole";
 
 export interface CurrentUser {
-  id: number;
+  id: string;
   username: string;
   role: CurrentUserRole;
   /** @nullable */

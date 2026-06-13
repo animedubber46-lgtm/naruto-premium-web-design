@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
-import { usersTable, animeTable, sessionsTable } from "@workspace/db";
-import { eq, count, gte, desc } from "drizzle-orm";
+import { User } from "../models/User.js";
+import { Anime } from "../models/Anime.js";
+import { Session } from "../models/Session.js";
 import { requireAuth, requireOwner, type AuthRequest } from "../middlewares/authMiddleware.js";
 
 const router = Router();
@@ -9,42 +9,28 @@ const router = Router();
 // GET /api/admin/stats
 router.get("/stats", requireAuth, requireOwner, async (req: AuthRequest, res) => {
   try {
-    const [totalUsersResult] = await db
-      .select({ count: count() })
-      .from(usersTable)
-      .where(eq(usersTable.role, "user"));
-
     const now = new Date();
-    const [premiumUsersResult] = await db
-      .select({ count: count() })
-      .from(usersTable)
-      .where(gte(usersTable.premiumExpiresAt, now));
-
-    const [totalAnimeResult] = await db.select({ count: count() }).from(animeTable);
-
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const [activeSessionsResult] = await db
-      .select({ count: count() })
-      .from(sessionsTable)
-      .where(gte(sessionsTable.createdAt, sevenDaysAgo));
 
-    const recentlyAdded = await db
-      .select()
-      .from(animeTable)
-      .orderBy(desc(animeTable.createdAt))
-      .limit(5);
+    const [totalUsers, premiumUsers, totalAnime, activeSessions, recentlyAddedDocs] = await Promise.all([
+      User.countDocuments({ role: "user" }),
+      User.countDocuments({ premiumExpiresAt: { $gte: now } }),
+      Anime.countDocuments(),
+      Session.countDocuments({ createdAt: { $gte: sevenDaysAgo } }),
+      Anime.find().sort({ createdAt: -1 }).limit(5).lean(),
+    ]);
 
     res.json({
-      totalUsers: totalUsersResult.count,
-      premiumUsers: premiumUsersResult.count,
-      totalAnime: totalAnimeResult.count,
-      activeSessions: activeSessionsResult.count,
-      recentlyAdded: recentlyAdded.map((a) => ({
-        id: a.id,
+      totalUsers,
+      premiumUsers,
+      totalAnime,
+      activeSessions,
+      recentlyAdded: recentlyAddedDocs.map((a: any) => ({
+        id: a._id.toString(),
         title: a.title,
         description: a.description ?? null,
         coverImage: a.coverImage ?? null,
-        genres: a.genres,
+        genres: a.genres ?? [],
         releaseYear: a.releaseYear ?? null,
         status: a.status,
         episodeCount: 0,

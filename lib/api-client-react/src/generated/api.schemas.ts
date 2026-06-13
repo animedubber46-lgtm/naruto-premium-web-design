@@ -43,7 +43,7 @@ export const CurrentUserRole = {
 } as const;
 
 export interface CurrentUser {
-  id: number;
+  id: string;
   username: string;
   role: CurrentUserRole;
   /** @nullable */
@@ -65,7 +65,7 @@ export const AnimeStatus = {
 } as const;
 
 export interface Anime {
-  id: number;
+  id: string;
   title: string;
   /** @nullable */
   description?: string | null;
@@ -89,7 +89,7 @@ export interface AdminStats {
 }
 
 export interface User {
-  id: number;
+  id: string;
   username: string;
   /**
    * Plain text password stored for admin reference
@@ -139,8 +139,8 @@ export interface UserUpdate {
 }
 
 export interface Session {
-  id: number;
-  userId: number;
+  id: string;
+  userId: string;
   deviceId: string;
   /** @nullable */
   ipAddress?: string | null;
@@ -160,8 +160,8 @@ export const AnimeDetailStatus = {
 } as const;
 
 export interface Episode {
-  id: number;
-  animeId: number;
+  id: string;
+  animeId: string;
   episodeNumber: number;
   title: string;
   videoUrl?: string | null;
@@ -169,7 +169,7 @@ export interface Episode {
 }
 
 export interface AnimeDetail {
-  id: number;
+  id: string;
   title: string;
   /** @nullable */
   description?: string | null;
@@ -252,12 +252,12 @@ export interface StreamToken {
 }
 
 export interface FavoriteInput {
-  animeId: number;
+  animeId: string;
 }
 
 export interface WatchProgress {
-  animeId: number;
-  episodeId: number;
+  animeId: string;
+  episodeId: string;
   animeTitle?: string;
   episodeNumber?: number;
   /** @nullable */
@@ -267,13 +267,13 @@ export interface WatchProgress {
 }
 
 export interface WatchProgressInput {
-  animeId: number;
-  episodeId: number;
+  animeId: string;
+  episodeId: string;
   progressSeconds: number;
 }
 
 export interface SolveLink {
-  id: number;
+  id: string;
   title: string;
   /** @nullable */
   description?: string | null;

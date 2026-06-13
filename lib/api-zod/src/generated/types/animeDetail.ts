@@ -8,7 +8,7 @@ import type { AnimeDetailStatus } from "./animeDetailStatus";
 import type { Episode } from "./episode";
 
 export interface AnimeDetail {
-  id: number;
+  id: string;
   title: string;
   /** @nullable */
   description?: string | null;

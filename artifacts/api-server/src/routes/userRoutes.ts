@@ -1,8 +1,10 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
-import { animeTable, episodesTable, favoritesTable, watchProgressTable, usersTable } from "@workspace/db";
-import { eq, and, desc } from "drizzle-orm";
+import { Anime } from "../models/Anime.js";
+import { Episode } from "../models/Episode.js";
+import { Favorite } from "../models/Favorite.js";
+import { WatchProgress } from "../models/WatchProgress.js";
 import { requireAuth, type AuthRequest } from "../middlewares/authMiddleware.js";
+import mongoose from "mongoose";
 
 const router = Router();
 
@@ -10,26 +12,23 @@ const router = Router();
 router.get("/favorites", requireAuth, async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.userId;
-    const favs = await db
-      .select({ animeId: favoritesTable.animeId })
-      .from(favoritesTable)
-      .where(eq(favoritesTable.userId, userId));
+    const favs = await Favorite.find({ userId }).lean();
 
     const animeList = await Promise.all(
-      favs.map(async ({ animeId }) => {
-        const [a] = await db.select().from(animeTable).where(eq(animeTable.id, animeId)).limit(1);
+      favs.map(async (f: any) => {
+        const a = await Anime.findById(f.animeId).lean();
         return a
           ? {
-              id: a.id,
-              title: a.title,
-              description: a.description ?? null,
-              coverImage: a.coverImage ?? null,
-              genres: a.genres,
-              releaseYear: a.releaseYear ?? null,
-              status: a.status,
+              id: (a as any)._id.toString(),
+              title: (a as any).title,
+              description: (a as any).description ?? null,
+              coverImage: (a as any).coverImage ?? null,
+              genres: (a as any).genres ?? [],
+              releaseYear: (a as any).releaseYear ?? null,
+              status: (a as any).status,
               episodeCount: 0,
-              createdAt: a.createdAt.toISOString(),
-              isFeatured: a.isFeatured,
+              createdAt: (a as any).createdAt.toISOString(),
+              isFeatured: (a as any).isFeatured,
             }
           : null;
       })
@@ -46,17 +45,11 @@ router.get("/favorites", requireAuth, async (req: AuthRequest, res) => {
 router.post("/favorites", requireAuth, async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.userId;
-    const { animeId } = req.body as { animeId: number };
+    const { animeId } = req.body as { animeId: string };
 
-    // Check already exists
-    const [existing] = await db
-      .select()
-      .from(favoritesTable)
-      .where(and(eq(favoritesTable.userId, userId), eq(favoritesTable.animeId, animeId)))
-      .limit(1);
-
+    const existing = await Favorite.findOne({ userId, animeId }).lean();
     if (!existing) {
-      await db.insert(favoritesTable).values({ userId, animeId });
+      await Favorite.create({ userId, animeId });
     }
 
     res.status(201).json({ success: true, message: "Added to favorites" });
@@ -70,10 +63,8 @@ router.post("/favorites", requireAuth, async (req: AuthRequest, res) => {
 router.delete("/favorites/:animeId", requireAuth, async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.userId;
-    const animeId = parseInt(req.params["animeId"] as string);
-    await db
-      .delete(favoritesTable)
-      .where(and(eq(favoritesTable.userId, userId), eq(favoritesTable.animeId, animeId)));
+    const animeId = req.params["animeId"] as string;
+    await Favorite.deleteOne({ userId, animeId });
     res.json({ success: true, message: "Removed from favorites" });
   } catch (err) {
     req.log.error({ err }, "removeFavorite error");
@@ -85,23 +76,20 @@ router.delete("/favorites/:animeId", requireAuth, async (req: AuthRequest, res) 
 router.get("/continue-watching", requireAuth, async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.userId;
-    const progress = await db
-      .select()
-      .from(watchProgressTable)
-      .where(eq(watchProgressTable.userId, userId))
-      .orderBy(desc(watchProgressTable.updatedAt))
-      .limit(20);
+    const progress = await WatchProgress.find({ userId }).sort({ updatedAt: -1 }).limit(20).lean();
 
     const result = await Promise.all(
-      progress.map(async (p) => {
-        const [anime] = await db.select().from(animeTable).where(eq(animeTable.id, p.animeId)).limit(1);
-        const [episode] = await db.select().from(episodesTable).where(eq(episodesTable.id, p.episodeId)).limit(1);
+      progress.map(async (p: any) => {
+        const [anime, episode] = await Promise.all([
+          Anime.findById(p.animeId).lean(),
+          Episode.findById(p.episodeId).lean(),
+        ]);
         return {
-          animeId: p.animeId,
-          episodeId: p.episodeId,
-          animeTitle: anime?.title ?? "Unknown",
-          episodeNumber: episode?.episodeNumber ?? 0,
-          animeCover: anime?.coverImage ?? null,
+          animeId: p.animeId.toString(),
+          episodeId: p.episodeId.toString(),
+          animeTitle: anime ? (anime as any).title : "Unknown",
+          episodeNumber: episode ? (episode as any).episodeNumber : 0,
+          animeCover: anime ? (anime as any).coverImage : null,
           progressSeconds: p.progressSeconds,
           updatedAt: p.updatedAt.toISOString(),
         };
@@ -120,32 +108,16 @@ router.post("/continue-watching", requireAuth, async (req: AuthRequest, res) => 
   try {
     const userId = req.user!.userId;
     const { animeId, episodeId, progressSeconds } = req.body as {
-      animeId: number;
-      episodeId: number;
+      animeId: string;
+      episodeId: string;
       progressSeconds: number;
     };
 
-    // Upsert — update if exists
-    const [existing] = await db
-      .select()
-      .from(watchProgressTable)
-      .where(
-        and(
-          eq(watchProgressTable.userId, userId),
-          eq(watchProgressTable.animeId, animeId),
-          eq(watchProgressTable.episodeId, episodeId)
-        )
-      )
-      .limit(1);
-
-    if (existing) {
-      await db
-        .update(watchProgressTable)
-        .set({ progressSeconds, updatedAt: new Date() })
-        .where(eq(watchProgressTable.id, existing.id));
-    } else {
-      await db.insert(watchProgressTable).values({ userId, animeId, episodeId, progressSeconds });
-    }
+    await WatchProgress.findOneAndUpdate(
+      { userId, animeId, episodeId },
+      { $set: { progressSeconds } },
+      { upsert: true, new: true }
+    );
 
     res.json({ success: true, message: "Progress saved" });
   } catch (err) {
